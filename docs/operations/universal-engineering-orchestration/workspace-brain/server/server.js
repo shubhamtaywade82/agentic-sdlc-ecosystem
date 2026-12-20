@@ -540,6 +540,7 @@ function createWorkspaceServer(options = {}) {
   app.get('/api/list', (req, res) => {
     const dir = req.query.dir || '.';
     const showHidden = req.query.hidden === '1' || req.query.hidden === 'true';
+    const sortBy = req.query.sort === 'recent' ? 'recent' : 'name';
     const safe = resolveSafe(dir);
     if (!safe) return res.status(403).json({ error: 'forbidden' });
 
@@ -573,6 +574,10 @@ function createWorkspaceServer(options = {}) {
         })
         .sort((a, b) => {
           if (a.dir !== b.dir) return a.dir ? -1 : 1;
+          if (sortBy === 'recent' && !a.dir && !b.dir) {
+            const diff = (b.mtime || 0) - (a.mtime || 0);
+            if (diff !== 0) return diff;
+          }
           return a.name.localeCompare(b.name);
         });
       res.set('Cache-Control', 'no-cache');
@@ -954,6 +959,10 @@ function createWorkspaceServer(options = {}) {
       indexedFiles,
       indexVersion
     });
+  });
+
+  app.use('/api', (req, res) => {
+    res.status(404).json({ error: `Unknown API endpoint: ${req.method} ${req.originalUrl}` });
   });
 
   app.get('*', (req, res) => {

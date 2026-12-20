@@ -111,6 +111,12 @@ async function testRepoUI(browser) {
     const secondFocused = await page.evaluate(() => document.activeElement?.closest('li')?.dataset.path || '');
     assert.ok(secondFocused.length > 0, 'ArrowDown in Explorer must move focus to next tree row');
 
+    // Explorer sort toggle (Name -> Recent -> Name)
+    await page.locator('#sortTreeBtn').click();
+    await page.waitForFunction(() => document.getElementById('sortTreeBtn')?.textContent === 'Recent', null, { timeout: 4000 });
+    await page.locator('#sortTreeBtn').click();
+    await page.waitForFunction(() => document.getElementById('sortTreeBtn')?.textContent === 'Name', null, { timeout: 4000 });
+
     // Overview dashboard check
     await page.locator('[data-tab-id="__overview__"]').click();
     await page.waitForSelector('[data-overview-root]', { timeout: 5000 });

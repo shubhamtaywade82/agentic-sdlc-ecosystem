@@ -443,11 +443,13 @@ html[data-theme="light"] .seg-group button.active { color: #ffffff; }
   border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
   flex-shrink: 0;
 }
 .sb-toolbar button {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 44px;
   height: 26px;
   padding: 0 6px;
   border-radius: 4px;
@@ -459,6 +461,7 @@ html[data-theme="light"] .seg-group button.active { color: #ffffff; }
   align-items: center;
   justify-content: center;
   gap: 4px;
+  white-space: nowrap;
   transition: background-color 150ms ease, color 150ms ease;
 }
 .sb-toolbar button:hover { background: var(--panel); color: var(--ink); }
@@ -507,6 +510,18 @@ html[data-theme="light"] .seg-group button.active { color: #ffffff; }
 }
 .clear-btn:hover { background: var(--hover); color: var(--ink); }
 
+.sec-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+  padding: 2px 4px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .pinned-sec {
   border-bottom: 1px solid var(--line);
   padding: 5px 8px;
@@ -1056,8 +1071,8 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
 .prose pre code { background: none; border: none; padding: 0; color: inherit; font-size: 13px; }
 .table-scroll { overflow-x: auto; margin: 1rem 0; border: 1px solid var(--line); border-radius: var(--radius); }
 .prose table { width: 100%; border-collapse: collapse; font-size: 13.5px; overflow-wrap: normal; }
-.prose th, .prose td { border-bottom: 1px solid var(--line); padding: 8px 12px; text-align: left; overflow-wrap: normal; word-break: normal; }
-.prose td a, .prose td code { overflow-wrap: anywhere; }
+.prose th, .prose td { border-bottom: 1px solid var(--line); padding: 8px 12px; text-align: left; overflow-wrap: normal; word-break: normal; min-width: 52px; }
+.prose td a, .prose td code { overflow-wrap: break-word; word-break: break-word; }
 .prose tr:last-child td { border-bottom: none; }
 .prose th { background: var(--panel); font-weight: 600; color: var(--ink); white-space: nowrap; }
 .prose img { max-width: 100%; height: auto; border-radius: var(--radius); }
@@ -1563,16 +1578,20 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
   }
   .sidebar.open { transform: translateX(0); }
   .mobile-toggle { display: inline-flex; }
-  .wb-link span.wb-text, .pill-btn span.pill-text, .cmd-trigger .kbd { display: none; }
-  .cmd-trigger { min-width: 44px; flex: 0 1 180px; }
+  .wb-link span.wb-text, .pill-btn span.pill-text, .cmd-trigger .kbd, .cmd-trigger .cmd-hint { display: none; }
+  .cmd-trigger { min-width: 32px; width: 32px; flex: 0 0 32px; justify-content: center; padding: 0; }
+  #sidebarToggleBtn { display: none; }
   .two-col, .surface-grid { grid-template-columns: 1fr; }
   .content { padding: 16px 14px 48px; }
 }
 
 @media (max-width: 520px) {
   .kpi-grid { grid-template-columns: 1fr; }
-  .topbar { padding: 0 8px; gap: 6px; }
-  .seg-group button { padding: 4px 7px; font-size: 11px; }
+  .topbar { padding: 0 8px; gap: 5px; overflow: hidden; }
+  .brand-btn span { display: none; }
+  .live-pill { padding: 4px 8px; font-size: 11px; }
+  .seg-group button { padding: 4px 6px; font-size: 11px; }
+  .wb-link { padding: 0 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1672,6 +1691,7 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
           <button id="expandAllBtn" type="button" title="Expand visible folders">Expand</button>
           <button id="collapseAllBtn" type="button" title="Collapse all folders">Collapse</button>
           <button id="revealActiveBtn" type="button" title="Reveal active file in tree">Locate</button>
+          <button id="sortTreeBtn" type="button" aria-pressed="false" title="Toggle Explorer sort: Name vs Recently Modified">Name</button>
           <button id="toggleHiddenBtn" type="button" aria-pressed="false" title="Toggle dotfiles (.agents, .opencode, etc.)">Dotfiles</button>
           <button id="refreshTreeBtn" type="button" title="Refresh directory tree">Refresh</button>
         </div>
@@ -1861,6 +1881,7 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
     tabs: 'wb_tabs_v1',
     pins: 'wb_pins_v1',
     autoReload: 'wb_autoreload_v1',
+    sortBy: 'wb_sort_v1',
     sidebarW: 'wb_sidebar_w_v1',
     inspectorW: 'wb_inspector_w_v1'
   };
@@ -1872,6 +1893,7 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
     openTabs: [], // array of paths
     pinned: loadJSONStorage(STORAGE.pins, ['README.md', 'AGENTS.md']),
     autoReload: loadJSONStorage(STORAGE.autoReload, true),
+    sortBy: loadJSONStorage(STORAGE.sortBy, 'name'),
     showHidden: false,
     filesIndex: [],
     gitStatus: { available: false, changes: [], commits: [] },
@@ -2374,8 +2396,21 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
   }
 
   function selectTreeItem(li) {
-    $$('#tree li.selected').forEach((x) => x.classList.remove('selected'));
-    if (li) li.classList.add('selected');
+    $$('#tree li.selected').forEach((x) => {
+      x.classList.remove('selected');
+      x.setAttribute('aria-selected', 'false');
+    });
+    if (li) {
+      li.classList.add('selected');
+      li.setAttribute('aria-selected', 'true');
+    }
+  }
+
+  function treeListQuery(dirPath) {
+    const params = new URLSearchParams({ dir: dirPath });
+    if (state.showHidden) params.set('hidden', '1');
+    if (state.sortBy === 'recent') params.set('sort', 'recent');
+    return '/api/list?' + params.toString();
   }
 
   async function toggleNode(li, fullPath, forceOpen) {
@@ -2389,16 +2424,26 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
       return;
     }
     if (existingUl && forceOpen) return;
+    if (li.dataset.loading === '1') return;
 
-    const q = '/api/list?dir=' + encodeURIComponent(fullPath) + (state.showHidden ? '&hidden=1' : '');
+    li.dataset.loading = '1';
     let items;
-    try { items = await fetchJSON(q); } catch (_) { return; }
+    try {
+      items = await fetchJSON(treeListQuery(fullPath));
+    } catch (_) {
+      delete li.dataset.loading;
+      return;
+    }
+    delete li.dataset.loading;
 
     const sub = document.createElement('ul');
     sub.setAttribute('role', 'group');
     for (const it of items) {
       const node = createTreeNode(it);
-      if (state.currentPath === it.path) node.classList.add('selected');
+      if (state.currentPath === it.path) {
+        node.classList.add('selected');
+        node.setAttribute('aria-selected', 'true');
+      }
       sub.appendChild(node);
     }
     const prev = li.querySelector(':scope > ul');
@@ -2410,33 +2455,41 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
     if (ico) ico.innerHTML = folderIconSvg(true);
   }
 
-  async function initTree() {
-    treeEl.innerHTML = '<div class="state"><div class="skeleton" style="width:82%"></div><div class="skeleton" style="width:65%"></div><div class="skeleton" style="width:74%"></div></div>';
+  async function initTree(preserveScroll = false) {
+    const prevScroll = preserveScroll ? treeEl.scrollTop : 0;
+    if (!preserveScroll) {
+      treeEl.innerHTML = '<div class="state"><div class="skeleton" style="width:82%"></div><div class="skeleton" style="width:65%"></div><div class="skeleton" style="width:74%"></div></div>';
+    }
     try {
-      const q = '/api/list?dir=.' + (state.showHidden ? '&hidden=1' : '');
-      const items = await fetchJSON(q);
+      const items = await fetchJSON(treeListQuery('.'));
       treeEl.innerHTML = '';
       const ul = document.createElement('ul');
       for (const it of items) {
         const node = createTreeNode(it);
-        if (state.currentPath === it.path) node.classList.add('selected');
+        if (state.currentPath === it.path) {
+          node.classList.add('selected');
+          node.setAttribute('aria-selected', 'true');
+        }
         ul.appendChild(node);
       }
       treeEl.appendChild(ul);
+      if (preserveScroll) treeEl.scrollTop = prevScroll;
     } catch (e) {
       treeEl.innerHTML = `<div class="state"><h3>Could not load tree</h3><p>${escapeHtml(e.message)}</p><button class="btn-primary" id="retryTreeBtn" type="button">Retry</button></div>`;
-      $('#retryTreeBtn').addEventListener('click', initTree);
+      $('#retryTreeBtn').addEventListener('click', () => initTree(false));
     }
   }
 
   async function refreshExpandedDirectory(dirPath) {
+    const prevScroll = treeEl.scrollTop;
     if (!dirPath || dirPath === '.') {
       const openPaths = new Set($$('#tree li.dir.open').map((li) => li.dataset.path));
-      await initTree();
+      await initTree(true);
       for (const p of [...openPaths].sort((a, b) => a.length - b.length)) {
         const li = treeEl.querySelector(`li.dir[data-path="${cssEscape(p)}"]`);
         if (li) await toggleNode(li, p, true);
       }
+      treeEl.scrollTop = prevScroll;
       return;
     }
     const dirLi = treeEl.querySelector(`li.dir[data-path="${cssEscape(dirPath)}"]`);
@@ -2450,6 +2503,7 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
       const subLi = dirLi.querySelector(`li.dir[data-path="${cssEscape(p)}"]`);
       if (subLi) await toggleNode(subLi, p, true);
     }
+    treeEl.scrollTop = prevScroll;
   }
 
   async function expandToPath(targetPath) {
@@ -2514,6 +2568,21 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
       await $('#toggleHiddenBtn').click();
     }
     await expandToPath(state.currentPath);
+  });
+  const sortTreeBtn = $('#sortTreeBtn');
+  function updateSortTreeUI() {
+    const isRecent = state.sortBy === 'recent';
+    sortTreeBtn.textContent = isRecent ? 'Recent' : 'Name';
+    sortTreeBtn.setAttribute('aria-pressed', String(isRecent));
+    sortTreeBtn.classList.toggle('active', isRecent);
+  }
+  updateSortTreeUI();
+  sortTreeBtn.addEventListener('click', async () => {
+    state.sortBy = state.sortBy === 'recent' ? 'name' : 'recent';
+    saveJSONStorage(STORAGE.sortBy, state.sortBy);
+    updateSortTreeUI();
+    await refreshExpandedDirectory('.');
+    if (treeFilterInput.value.trim()) treeFilterInput.dispatchEvent(new Event('input'));
   });
   $('#toggleHiddenBtn').addEventListener('click', async (e) => {
     state.showHidden = !state.showHidden;

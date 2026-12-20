@@ -137,6 +137,19 @@ test('repo root API: health, list, files, overview, search, git, and security', 
     const badRegexRes = await fetch(`${app.baseUrl}/api/search?q=(unclosed&regex=1`);
     assert.equal(badRegexRes.status, 400);
 
+    const unknownApiRes = await fetch(`${app.baseUrl}/api/does-not-exist`);
+    assert.equal(unknownApiRes.status, 404);
+    const unknownApiJson = await unknownApiRes.json();
+    assert.ok(unknownApiJson.error);
+
+    const recentListRes = await fetch(`${app.baseUrl}/api/list?dir=.&sort=recent`);
+    assert.equal(recentListRes.status, 200);
+    const recentList = await recentListRes.json();
+    const recentFiles = recentList.filter((x) => !x.dir);
+    for (let i = 1; i < recentFiles.length; i++) {
+      assert.ok((recentFiles[i - 1].mtime || 0) >= (recentFiles[i].mtime || 0), 'Files must be sorted by descending mtime when sort=recent');
+    }
+
     const diffTravRes = await fetch(`${app.baseUrl}/api/git/diff?path=../../etc/passwd`);
     assert.equal(diffTravRes.status, 403);
   } finally {
