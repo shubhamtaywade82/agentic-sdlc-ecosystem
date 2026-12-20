@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Workspace Brain (Live)</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+:root{--bg:#0d1117;--sidebar:#161b22;--line:#30363d;--ink:#c9d1d9;--muted:#8b949e;--accent:#58a6ff;--sel:#1f6feb33;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:260px 1fr;height:100vh;font-size:13px;}
+#sidebar{background:var(--sidebar);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;}
+#sidebar header{padding:.75rem 1rem;font-weight:600;color:var(--ink);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:.5rem;}
+#sidebar header span{color:var(--accent);}
+#controls{padding:.5rem;display:flex;gap:.4rem;}
+#controls button{flex:1;padding:.3rem;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--muted);cursor:pointer;font-size:.75rem;}
+#controls button:hover{background:var(--line);color:var(--ink);}
+#search{margin:.5rem;padding:.4rem .6rem;border-radius:4px;border:1px solid var(--line);background:#0d1117;color:var(--ink);}
+#tree{flex:1;overflow:auto;padding:.25rem 0;}
+#tree ul{list-style:none;padding-left:1.1rem;margin:0;}
+#tree li{padding:.15rem .5rem;cursor:pointer;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#tree li:hover{background:rgba(255,255,255,.05);}
+#tree li.selected{background:var(--sel);}
+#tree li .chev{display:inline-block;width:12px;color:var(--muted);font-size:.7rem;}
+#tree li.dir{color:var(--ink);}
+#tree li.file{color:var(--muted);}
+#tree li.hidden{display:none;}
+#main{display:flex;flex-direction:column;overflow:hidden;}
+#topbar{padding:.75rem 1.5rem;border-bottom:1px solid var(--line);display:flex;gap:1rem;align-items:center;background:var(--sidebar);}
+#topbar input{flex:1;padding:.4rem .75rem;border-radius:4px;border:1px solid var(--line);background:#0d1117;color:var(--ink);}
+#topbar button{padding:.4rem 1rem;border:none;border-radius:4px;background:var(--accent);color:#0d1117;font-weight:600;cursor:pointer;}
+#topbar a{color:var(--accent);text-decoration:none;font-size:.85rem;}
+#content{flex:1;overflow:auto;padding:2rem;}
+#content h1,#content h2,#content h3{color:var(--accent);margin:1.2rem 0 .5rem;}
+#content p{margin:.5rem 0;color:var(--ink);line-height:1.6;}
+#content pre{background:#161b22;padding:1rem;border-radius:6px;overflow:auto;color:#c9d1d9;border:1px solid var(--line);}
+#content code{background:rgba(88,166,255,.1);padding:.15rem .35rem;border-radius:4px;color:#79c0ff;}
+</style>
+</head>
+<body>
+<div id="sidebar">
+<header><span>📂</span> Explorer</header>
+<div id="controls"><button id="expand">Expand all</button><button id="collapse">Collapse all</button></div>
+<input id="search" placeholder="Filter…">
+<div id="tree"></div>
+</div>
+<div id="main">
+<div id="topbar">
+<input id="path" value="docs/architecture/universal-engineering-orchestration/README.md">
+<button id="load">Load</button>
+<a href="/static/index.html" target="_blank">Rich guide ↗</a>
+</div>
+<div id="content">Loading…</div>
+</div>
+<script>
+const tree=document.getElementById('tree');
+async function fetchList(dir){const r=await fetch('/api/list?dir='+encodeURIComponent(dir));return r.json();}
+function icon(name,dir){if(dir)return '▸';return name.endsWith('.md')?'•':name.endsWith('.json')?'{}':name.endsWith('.html')?'< >':'·';}
+function createNode(name,dir,path){
+  const li=document.createElement('li');
+  li.className=dir?'dir':'file';
+  const chev=document.createElement('span');chev.className='chev';chev.textContent=dir?'▸':'';
+  li.appendChild(chev);
+  li.append(' '+name);
+  li.dataset.path=path; li.dataset.name=name.toLowerCase();
+  if(dir){li.onclick=async(e)=>{e.stopPropagation();await toggle(li,path);};}
+  else if(name.endsWith('.md')){li.onclick=()=>{document.querySelectorAll('#tree li.selected').forEach(x=>x.classList.remove('selected'));li.classList.add('selected');loadDoc(path);};}
+  return li;
+}
+async function toggle(li,path){
+  const ul=li.querySelector('ul');
+  const chev=li.querySelector('.chev');
+  if(ul){ul.remove();chev.textContent='▸';return;}
+  const items=await fetchList(path);
+  const sub=document.createElement('ul');
+  for(const it of items){sub.appendChild(createNode(it.name,it.dir,path+'/'+it.name));}
+  li.appendChild(sub); chev.textContent='▾';
+}
+async function init(){
+  const items=await fetchList('docs');
+  const ul=document.createElement('ul');
+  for(const it of items){ul.appendChild(createNode(it.name,it.dir,'docs/'+it.name));}
+  tree.appendChild(ul);
+}
+async function loadDoc(p){
+  const r=await fetch('/api/docs?path='+encodeURIComponent(p));
+  const t=await r.text();
+  document.getElementById('content').innerHTML=marked.parse(t);
+  document.getElementById('path').value=p;
+}
+document.getElementById('load').onclick=()=>loadDoc(document.getElementById('path').value);
+document.getElementById('expand').onclick=async()=>{
+  const dirs=[...tree.querySelectorAll('li.dir')];
+  for(const d of dirs){if(!d.querySelector('ul'))await toggle(d,d.dataset.path);}
+};
+document.getElementById('collapse').onclick=()=>{
+  tree.querySelectorAll('ul ul').forEach(u=>u.remove());
+  tree.querySelectorAll('.chev').forEach(c=>{if(c.parentElement.classList.contains('dir'))c.textContent='▸';});
+};
+document.getElementById('search').oninput=(e)=>{
+  const q=e.target.value.toLowerCase();
+  tree.querySelectorAll('li').forEach(li=>{
+    li.classList.toggle('hidden', q && !li.dataset.name.includes(q));
+  });
+};
+init();
+</script>
+</body>
+</html>

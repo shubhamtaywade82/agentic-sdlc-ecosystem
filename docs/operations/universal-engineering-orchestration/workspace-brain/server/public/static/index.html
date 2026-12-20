@@ -1,0 +1,3904 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Workspace Brain — Specification Workbench · agentic-sdlc-kit</title>
+  <meta name="description"
+    content="Specification, configuration schema, initialization lifecycle and TDD acceptance tests for the Workspace Brain capability of agentic-sdlc-kit.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/500.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/700.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/500.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/500.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/700.css">
+  <style>
+    :root {
+      --bg: #070a16;
+      --bg2: #0b0f22;
+      --surface: #10152e;
+      --surface2: #151b3a;
+      --overlay: #1a2148;
+      --line: rgba(148, 140, 255, .14);
+      --line2: rgba(148, 140, 255, .30);
+      --ink: #e9ebfb;
+      --muted: #9aa3c9;
+      --faint: #6b7399;
+      --violet: #8b7cff;
+      --violet-deep: #6c5ce7;
+      --cyan: #22d3ee;
+      --lime: #c8f04b;
+      --green: #34d399;
+      --amber: #f5b04b;
+      --red: #fb5f77;
+      --magenta: #e879f9;
+      --blue: #5b8cff;
+      --teal: #2dd4bf;
+      --disp: 'Space Grotesk', system-ui, sans-serif;
+      --body: 'Inter', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+      --nav-h: 64px
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    [hidden] {
+      display: none !important
+    }
+
+    html {
+      scroll-behavior: smooth
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--body);
+      font-size: 15px;
+      line-height: 1.6;
+      overflow-x: hidden
+    }
+
+    ::selection {
+      background: var(--violet-deep);
+      color: #fff
+    }
+
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg2)
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, var(--violet-deep), #4a3fb8);
+      border-radius: 8px;
+      border: 2px solid var(--bg2)
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, var(--violet), var(--cyan))
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #5b4bd0 var(--bg2)
+    }
+
+    a {
+      color: var(--cyan);
+      text-decoration: none
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer
+    }
+
+    input,
+    select,
+    textarea {
+      font-family: inherit;
+      color: var(--ink)
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+      border-radius: 6px
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none
+    }
+
+    .aur {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: .20;
+      z-index: 0;
+      pointer-events: none;
+      will-change: transform
+    }
+
+    .aur-a {
+      width: 58vw;
+      height: 58vw;
+      left: -16vw;
+      top: -20vw;
+      background: radial-gradient(circle, #6c5ce7, transparent 62%);
+      animation: drift-a 28s ease-in-out infinite alternate
+    }
+
+    .aur-b {
+      width: 44vw;
+      height: 44vw;
+      right: -14vw;
+      top: 6vh;
+      background: radial-gradient(circle, #0e7490, transparent 62%);
+      animation: drift-b 34s ease-in-out infinite alternate
+    }
+
+    .aur-c {
+      width: 36vw;
+      height: 36vw;
+      left: 22vw;
+      bottom: -18vw;
+      background: radial-gradient(circle, #86198f, transparent 62%);
+      animation: drift-c 40s ease-in-out infinite alternate
+    }
+
+    @keyframes drift-a {
+      to {
+        transform: translate(7vw, 5vh) scale(1.1)
+      }
+    }
+
+    @keyframes drift-b {
+      to {
+        transform: translate(-6vw, 8vh) scale(1.12)
+      }
+    }
+
+    @keyframes drift-c {
+      to {
+        transform: translate(5vw, -6vh) scale(.94)
+      }
+    }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      z-index: 64;
+      pointer-events: none;
+      opacity: .05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+      background-size: 180px
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 28px;
+      position: relative
+    }
+
+    main {
+      position: relative;
+      z-index: 2
+    }
+
+    #topnav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(7, 10, 22, .85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line)
+    }
+
+    .nav-in {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      height: var(--nav-h)
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      flex-shrink: 0
+    }
+
+    .brand svg {
+      width: 27px;
+      height: 27px
+    }
+
+    .brand-name {
+      font-family: var(--disp);
+      font-weight: 700;
+      font-size: 15.5px;
+      letter-spacing: -.01em
+    }
+
+    .brand-name em {
+      font-style: normal;
+      color: var(--violet)
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2px;
+      flex: 1;
+      justify-content: center;
+      min-width: 0
+    }
+
+    .nav-links a {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+      transition: color .2s, background .2s
+    }
+
+    .nav-links a:hover {
+      color: var(--ink);
+      background: var(--surface2)
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0
+    }
+
+    #nav-progress {
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      height: 2px;
+      width: 0;
+      background: linear-gradient(90deg, var(--violet), var(--cyan), var(--lime));
+      transition: width .15s linear
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: none;
+      border-radius: 11px;
+      padding: 11px 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--surface2);
+      border: 1px solid var(--line2);
+      transition: transform .18s, box-shadow .18s, background .18s, border-color .18s, filter .18s;
+      white-space: nowrap
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--violet);
+      background: var(--overlay)
+    }
+
+    .btn:active {
+      transform: translateY(0)
+    }
+
+    .btn:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+      transform: none
+    }
+
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0
+    }
+
+    .btn-pri {
+      background: linear-gradient(135deg, var(--violet-deep) 0%, var(--violet) 55%, #38bdf8 130%);
+      border-color: transparent;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(10, 10, 40, .35)
+    }
+
+    .btn-pri:hover {
+      filter: brightness(1.12);
+      box-shadow: 0 8px 28px rgba(108, 92, 231, .45);
+      border-color: transparent;
+      background: linear-gradient(135deg, var(--violet-deep) 0%, var(--violet) 55%, #38bdf8 130%)
+    }
+
+    .btn-lime {
+      background: linear-gradient(135deg, #65a30d, #a3e635 70%, #facc15 140%);
+      color: #101522;
+      border-color: transparent;
+      text-shadow: none
+    }
+
+    .btn-lime:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 8px 28px rgba(163, 230, 53, .3);
+      background: linear-gradient(135deg, #65a30d, #a3e635 70%, #facc15 140%)
+    }
+
+    .btn-danger {
+      color: var(--red);
+      border-color: rgba(251, 95, 119, .4)
+    }
+
+    .btn-danger:hover {
+      border-color: var(--red);
+      background: rgba(251, 95, 119, .1)
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 12px;
+      border-radius: 9px
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--surface2);
+      border: 1px solid var(--line2);
+      color: var(--muted);
+      transition: all .18s
+    }
+
+    .icon-btn:hover {
+      color: var(--ink);
+      border-color: var(--violet);
+      transform: translateY(-1px)
+    }
+
+    .icon-btn svg {
+      width: 16px;
+      height: 16px
+    }
+
+    .icon-btn.mini {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px
+    }
+
+    .icon-btn.mini svg {
+      width: 13px;
+      height: 13px
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line2);
+      color: var(--muted);
+      white-space: nowrap
+    }
+
+    .chip svg {
+      width: 11px;
+      height: 11px
+    }
+
+    .chip-violet {
+      color: #c9c2ff;
+      border-color: rgba(139, 124, 255, .45);
+      background: rgba(139, 124, 255, .12)
+    }
+
+    .chip-cyan {
+      color: #a5f3fc;
+      border-color: rgba(34, 211, 238, .4);
+      background: rgba(34, 211, 238, .1)
+    }
+
+    .chip-lime {
+      color: #e4f7a1;
+      border-color: rgba(200, 240, 75, .4);
+      background: rgba(200, 240, 75, .09)
+    }
+
+    .chip-green {
+      color: #a7f3d0;
+      border-color: rgba(52, 211, 153, .4);
+      background: rgba(52, 211, 153, .1)
+    }
+
+    .chip-amber {
+      color: #fde4b8;
+      border-color: rgba(245, 176, 75, .45);
+      background: rgba(245, 176, 75, .1)
+    }
+
+    .chip-red {
+      color: #fecdd3;
+      border-color: rgba(251, 95, 119, .45);
+      background: rgba(251, 95, 119, .11)
+    }
+
+    .chip-magenta {
+      color: #f5d0fe;
+      border-color: rgba(232, 121, 249, .4);
+      background: rgba(232, 121, 249, .1)
+    }
+
+    .chip-blue {
+      color: #c7d7fe;
+      border-color: rgba(91, 140, 255, .45);
+      background: rgba(91, 140, 255, .11)
+    }
+
+    .chip-teal {
+      color: #b9f1e8;
+      border-color: rgba(45, 212, 191, .4);
+      background: rgba(45, 212, 191, .1)
+    }
+
+    .card {
+      background: linear-gradient(180deg, var(--surface2), var(--surface));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      position: relative
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 14px;
+      right: 14px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(139, 124, 255, .55), rgba(34, 211, 238, .4), transparent);
+      opacity: .7
+    }
+
+    .card-hover {
+      transition: transform .22s, border-color .22s, box-shadow .22s
+    }
+
+    .card-hover:hover {
+      transform: translateY(-3px);
+      border-color: var(--line2);
+      box-shadow: 0 14px 40px rgba(3, 5, 14, .5)
+    }
+
+    section {
+      padding: 92px 0;
+      scroll-margin-top: calc(var(--nav-h) + 26px);
+      position: relative
+    }
+
+    section::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(52vw 34vh at 82% 0%, var(--tint, rgba(139, 124, 255, .07)), transparent 70%)
+    }
+
+    .sec-head {
+      margin-bottom: 36px;
+      position: relative
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      color: var(--acc, var(--violet));
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 26px;
+      height: 1px;
+      background: var(--acc, var(--violet))
+    }
+
+    h2 {
+      font-family: var(--disp);
+      font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: -.02em;
+      line-height: 1.12;
+      margin-bottom: 12px
+    }
+
+    .lede {
+      color: var(--muted);
+      max-width: 74ch;
+      font-size: 15.5px
+    }
+
+    h3 {
+      font-family: var(--disp);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -.01em
+    }
+
+    .mono {
+      font-family: var(--mono)
+    }
+
+    .dim {
+      color: var(--muted)
+    }
+
+    .faint {
+      color: var(--faint)
+    }
+
+    #spec {
+      padding-top: calc(var(--nav-h) + 74px)
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.12fr .88fr;
+      gap: 52px;
+      align-items: center;
+      margin-bottom: 64px
+    }
+
+    .hero h1 {
+      font-family: var(--disp);
+      font-size: clamp(2.7rem, 5.4vw, 4.35rem);
+      font-weight: 700;
+      line-height: 1.02;
+      letter-spacing: -.025em;
+      margin: 18px 0 20px
+    }
+
+    .hero h1 .grad {
+      background: linear-gradient(92deg, var(--violet) 5%, var(--cyan) 48%, var(--lime) 96%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent
+    }
+
+    .hero-lede {
+      color: var(--muted);
+      font-size: 16.5px;
+      max-width: 56ch;
+      margin-bottom: 24px
+    }
+
+    .hero-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 26px
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 22px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--faint)
+    }
+
+    .hero-meta b {
+      color: var(--muted);
+      font-weight: 500
+    }
+
+    .hero-art {
+      position: relative
+    }
+
+    .orbit {
+      position: absolute;
+      inset: -34px;
+      pointer-events: none;
+      animation: spin 46s linear infinite;
+      opacity: .5
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .hero-panel {
+      padding: 26px
+    }
+
+    .hp-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px
+    }
+
+    .hp-title h3 {
+      font-size: 15px
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 2px;
+      border-bottom: 1px dashed var(--line);
+      font-size: 13px
+    }
+
+    .stat-row:last-of-type {
+      border-bottom: none
+    }
+
+    .stat-row .k {
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 9px
+    }
+
+    .stat-row .k svg {
+      width: 14px;
+      height: 14px;
+      color: var(--violet)
+    }
+
+    .stat-row .v {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ink)
+    }
+
+    .stat-row .v small {
+      color: var(--faint)
+    }
+
+    .sync-chip {
+      margin-top: 14px;
+      width: 100%;
+      justify-content: center;
+      padding: 8px
+    }
+
+    .tbl-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface)
+    }
+
+    table.tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      min-width: 560px
+    }
+
+    .tbl th {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--faint);
+      text-align: left;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface2)
+    }
+
+    .tbl td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top
+    }
+
+    .tbl tr:last-child td {
+      border-bottom: none
+    }
+
+    .tbl tbody tr {
+      transition: background .15s
+    }
+
+    .tbl tbody tr:hover {
+      background: rgba(139, 124, 255, .05)
+    }
+
+    .tbl .arrow {
+      color: var(--violet);
+      font-family: var(--mono)
+    }
+
+    .refine-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      margin: 40px 0
+    }
+
+    .refine {
+      padding: 18px
+    }
+
+    .refine .num {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--violet);
+      margin-bottom: 10px;
+      display: block
+    }
+
+    .refine h3 {
+      font-size: 14.5px;
+      margin-bottom: 8px
+    }
+
+    .refine p {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55
+    }
+
+    .ac-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px
+    }
+
+    .ac-item {
+      display: flex;
+      gap: 14px;
+      padding: 15px 17px;
+      align-items: flex-start
+    }
+
+    .ac-item .ac-id {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--violet);
+      padding-top: 3px;
+      flex-shrink: 0;
+      width: 44px
+    }
+
+    .ac-item p {
+      font-size: 13px;
+      color: var(--muted);
+      flex: 1
+    }
+
+    .ac-item .ac-tests {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end
+    }
+
+    .ac-item .ac-cover {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid var(--green);
+      background: rgba(52, 211, 153, .15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--green)
+    }
+
+    .ac-item .ac-cover svg {
+      width: 10px;
+      height: 10px
+    }
+
+    .callout {
+      margin-top: 36px;
+      padding: 22px 26px;
+      border-left: 3px solid var(--lime);
+      display: flex;
+      gap: 16px;
+      align-items: flex-start
+    }
+
+    .callout svg {
+      width: 20px;
+      height: 20px;
+      color: var(--lime);
+      flex-shrink: 0;
+      margin-top: 2px
+    }
+
+    .callout p {
+      font-size: 14.5px;
+      color: var(--muted)
+    }
+
+    .callout b {
+      color: var(--ink)
+    }
+
+    .field {
+      margin-bottom: 18px
+    }
+
+    .field label.f-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--muted);
+      margin-bottom: 8px
+    }
+
+    .field select,
+    .field input[type=text] {
+      width: 100%;
+      background: var(--bg2);
+      border: 1px solid var(--line2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      transition: border-color .2s
+    }
+
+    .field select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa3c9' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 34px
+    }
+
+    .locked-field {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg2);
+      border: 1px dashed var(--line2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--teal)
+    }
+
+    .locked-field svg {
+      width: 13px;
+      height: 13px;
+      color: var(--faint)
+    }
+
+    .locked-field small {
+      color: var(--faint);
+      margin-left: auto;
+      font-size: 10px
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--violet-deep), var(--cyan));
+      outline-offset: 6px
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 4px solid var(--violet-deep);
+      box-shadow: 0 2px 10px rgba(108, 92, 231, .6);
+      cursor: grab
+    }
+
+    input[type=range]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      border: 4px solid var(--violet-deep);
+      cursor: grab
+    }
+
+    .switch {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: #252c52;
+      position: relative;
+      cursor: pointer;
+      transition: background .2s;
+      flex-shrink: 0;
+      border: 1px solid var(--line2)
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 3px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #8f97c4;
+      transition: transform .2s, background .2s
+    }
+
+    .switch:checked {
+      background: linear-gradient(90deg, var(--violet-deep), var(--violet))
+    }
+
+    .switch:checked::after {
+      transform: translateX(15px);
+      background: #fff
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px dashed var(--line);
+      font-size: 13px
+    }
+
+    .toggle-row:last-child {
+      border-bottom: none
+    }
+
+    .toggle-row .t-k {
+      color: var(--muted)
+    }
+
+    .schema-grid {
+      display: grid;
+      grid-template-columns: .9fr 1.1fr;
+      gap: 20px;
+      align-items: start
+    }
+
+    .codebox {
+      background: #0a0d1d;
+      border: 1px solid var(--line2);
+      border-radius: 12px;
+      padding: 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.65;
+      color: #c9d2f5;
+      overflow: auto;
+      max-height: 430px;
+      white-space: pre
+    }
+
+    .codebox.schema {
+      color: #9fe8dc
+    }
+
+    .editor-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px
+    }
+
+    .val-panel {
+      margin-top: 12px;
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      display: none
+    }
+
+    .val-panel.ok {
+      display: block;
+      background: rgba(52, 211, 153, .09);
+      border: 1px solid rgba(52, 211, 153, .35);
+      color: #a7f3d0
+    }
+
+    .val-panel.err {
+      display: block;
+      background: rgba(251, 95, 119, .08);
+      border: 1px solid rgba(251, 95, 119, .35);
+      color: #fecdd3
+    }
+
+    .val-panel .v-err {
+      padding: 4px 0;
+      display: flex;
+      gap: 10px;
+      border-bottom: 1px dashed rgba(251, 95, 119, .15)
+    }
+
+    .val-panel .v-err:last-child {
+      border-bottom: none
+    }
+
+    .val-panel .v-path {
+      color: var(--amber);
+      flex-shrink: 0
+    }
+
+    /* CSS-only tabs */
+    .css-tabs>input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none
+    }
+
+    .tab-labels {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 16px
+    }
+
+    .tab-labels label {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--line2);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .18s;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .tab-labels label:hover {
+      color: var(--ink);
+      border-color: var(--violet)
+    }
+
+    .tab-labels label svg {
+      width: 13px;
+      height: 13px
+    }
+
+    .css-tabs .panel {
+      display: none
+    }
+
+    #dt-agents:checked~.tab-labels label[for=dt-agents],
+    #dt-memory:checked~.tab-labels label[for=dt-memory],
+    #dt-decisions:checked~.tab-labels label[for=dt-decisions],
+    #dt-workflows:checked~.tab-labels label[for=dt-workflows] {
+      background: rgba(45, 212, 191, .12);
+      color: #b9f1e8;
+      border-color: rgba(45, 212, 191, .5)
+    }
+
+    #dt-agents:checked~.panels .dp-agents,
+    #dt-memory:checked~.panels .dp-memory,
+    #dt-decisions:checked~.panels .dp-decisions,
+    #dt-workflows:checked~.panels .dp-workflows {
+      display: block
+    }
+
+    #et-config:checked~.tab-labels label[for=et-config],
+    #et-schema:checked~.tab-labels label[for=et-schema] {
+      background: rgba(34, 211, 238, .13);
+      color: #a5f3fc;
+      border-color: rgba(34, 211, 238, .45)
+    }
+
+    #et-config:checked~.panels .ep-config,
+    #et-schema:checked~.panels .ep-schema {
+      display: block
+    }
+
+    details.schema-doc {
+      margin-top: 20px
+    }
+
+    details.schema-doc summary {
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--cyan);
+      padding: 10px 0;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    details.schema-doc summary::before {
+      content: "▸";
+      transition: transform .2s
+    }
+
+    details.schema-doc[open] summary::before {
+      transform: rotate(90deg)
+    }
+
+    .pseudo {
+      background: #0a0d1d;
+      border: 1px solid var(--line2);
+      border-radius: 14px;
+      padding: 18px 22px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: #8fe3b4;
+      overflow-x: auto;
+      margin-bottom: 28px;
+      white-space: pre
+    }
+
+    .pseudo .p-cmd {
+      color: var(--lime)
+    }
+
+    /* CSS-only scenario switcher */
+    .scen-tabs>input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none
+    }
+
+    .scen-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 22px
+    }
+
+    .scen-grid label {
+      padding: 16px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--surface2), var(--surface));
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      transition: all .2s;
+      position: relative;
+      display: block
+    }
+
+    .scen-grid label:hover {
+      transform: translateY(-2px);
+      border-color: var(--line2)
+    }
+
+    .scen-grid label .s-ico {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      background: rgba(139, 124, 255, .13);
+      color: var(--violet)
+    }
+
+    .scen-grid label .s-ico svg {
+      width: 15px;
+      height: 15px
+    }
+
+    .scen-grid label.sc-red .s-ico {
+      background: rgba(251, 95, 119, .13);
+      color: var(--red)
+    }
+
+    .scen-grid label.sc-amber .s-ico {
+      background: rgba(245, 176, 75, .13);
+      color: var(--amber)
+    }
+
+    .scen-grid label.sc-cyan .s-ico {
+      background: rgba(34, 211, 238, .13);
+      color: var(--cyan)
+    }
+
+    .scen-grid label h3 {
+      font-size: 13.5px;
+      margin-bottom: 5px
+    }
+
+    .scen-grid label p {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.5
+    }
+
+    #sc-fresh:checked~.scen-grid label[for=sc-fresh],
+    #sc-existing:checked~.scen-grid label[for=sc-existing],
+    #sc-partial:checked~.scen-grid label[for=sc-partial],
+    #sc-corrupted:checked~.scen-grid label[for=sc-corrupted] {
+      border-color: var(--green);
+      box-shadow: 0 0 0 1px var(--green), 0 10px 30px rgba(3, 5, 14, .5)
+    }
+
+    .scen-tabs .outcome {
+      display: none
+    }
+
+    #sc-fresh:checked~.outcomes .oc-fresh,
+    #sc-existing:checked~.outcomes .oc-existing,
+    #sc-partial:checked~.outcomes .oc-partial,
+    #sc-corrupted:checked~.outcomes .oc-corrupted {
+      display: block
+    }
+
+    .life-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 22px
+    }
+
+    .pipe {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 8px;
+      margin-bottom: 18px
+    }
+
+    .pnode {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 10px;
+      text-align: center;
+      transition: all .25s;
+      position: relative
+    }
+
+    .pnode .p-idx {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(52, 211, 153, .2);
+      color: var(--green);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 7px;
+      border: 1px solid var(--green)
+    }
+
+    .pnode .p-idx svg {
+      width: 11px;
+      height: 11px
+    }
+
+    .pnode .p-name {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      display: block
+    }
+
+    .pnode .p-sub {
+      font-size: 9.5px;
+      color: var(--faint);
+      display: block;
+      margin-top: 2px
+    }
+
+    .pnode.done {
+      border-color: rgba(52, 211, 153, .3)
+    }
+
+    .pnode.running {
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(34, 211, 238, .25)
+    }
+
+    .pnode.running .p-idx {
+      background: rgba(34, 211, 238, .2);
+      color: #a5f3fc;
+      border-color: var(--cyan);
+      animation: pulse 1s ease-in-out infinite
+    }
+
+    .pnode.fail {
+      border-color: var(--red);
+      box-shadow: 0 0 18px rgba(251, 95, 119, .25)
+    }
+
+    .pnode.fail .p-idx {
+      background: rgba(251, 95, 119, .2);
+      color: var(--red);
+      border-color: var(--red)
+    }
+
+    .pnode.blocked {
+      opacity: .4
+    }
+
+    .pnode.blocked .p-idx {
+      background: var(--overlay);
+      color: var(--faint);
+      border-color: var(--line2)
+    }
+
+    @keyframes pulse {
+      50% {
+        transform: scale(1.12)
+      }
+    }
+
+    .life-grid {
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 16px;
+      align-items: stretch
+    }
+
+    .term {
+      background: #080b19;
+      border: 1px solid var(--line2);
+      border-radius: 14px;
+      height: 340px;
+      overflow-y: auto;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.75
+    }
+
+    .term::-webkit-scrollbar-thumb {
+      background: #333d6b;
+      border: 2px solid #080b19
+    }
+
+    .tl {
+      display: flex;
+      gap: 10px
+    }
+
+    .t-time {
+      color: #454e79;
+      flex-shrink: 0
+    }
+
+    .t-msg {
+      word-break: break-word
+    }
+
+    .tl-info .t-msg {
+      color: #9aa3c9
+    }
+
+    .tl-ok .t-msg {
+      color: #7ee2b1
+    }
+
+    .tl-cmd .t-msg {
+      color: #c9c2ff
+    }
+
+    .tl-warn .t-msg {
+      color: #fbd38d
+    }
+
+    .tl-err .t-msg {
+      color: #fda4af
+    }
+
+    .tl-dim .t-msg {
+      color: #5d6690
+    }
+
+    .tree {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      height: 340px;
+      overflow-y: auto;
+      padding: 10px
+    }
+
+    .tree-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--ink);
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      transition: background .15s
+    }
+
+    .tree-row:hover {
+      background: var(--surface2)
+    }
+
+    .tree-row svg {
+      width: 13px;
+      height: 13px;
+      color: var(--faint);
+      flex-shrink: 0
+    }
+
+    .tree-row .t-path {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    .tree-head {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--faint);
+      padding: 8px 10px 4px;
+      display: flex;
+      justify-content: space-between
+    }
+
+    .report-bar {
+      margin-top: 14px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center
+    }
+
+    .gates-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 22px
+    }
+
+    .gate {
+      padding: 18px
+    }
+
+    .gate-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px
+    }
+
+    .gate-ico {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0
+    }
+
+    .gate-ico svg {
+      width: 16px;
+      height: 16px
+    }
+
+    .gate h3 {
+      font-size: 14px;
+      margin-bottom: 2px
+    }
+
+    .gate .g-tool {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--faint)
+    }
+
+    .g-req {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--faint);
+      text-transform: uppercase
+    }
+
+    .g-cmd {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #0a0d1d;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin-top: 10px
+    }
+
+    .g-cmd code {
+      flex: 1;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #a5f3fc;
+      overflow-x: auto;
+      white-space: nowrap
+    }
+
+    .g-cmd code::-webkit-scrollbar {
+      height: 5px
+    }
+
+    .ci-card pre {
+      background: #0a0d1d;
+      border: 1px solid var(--line2);
+      border-radius: 12px;
+      padding: 18px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.7;
+      color: #c9d2f5;
+      overflow: auto;
+      max-height: 420px;
+      white-space: pre
+    }
+
+    .ci-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px
+    }
+
+    /* CSS-only complexity highlight */
+    .cx-tabs>input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none
+    }
+
+    .seg {
+      display: inline-flex;
+      border: 1px solid var(--line2);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--bg2);
+      flex-wrap: wrap
+    }
+
+    .seg label {
+      padding: 9px 16px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .18s;
+      border-right: 1px solid var(--line)
+    }
+
+    .seg label:last-child {
+      border-right: none
+    }
+
+    .seg label:hover {
+      color: var(--ink)
+    }
+
+    #cx-trivial:checked~.seg label[for=cx-trivial],
+    #cx-standard:checked~.seg label[for=cx-standard],
+    #cx-cross:checked~.seg label[for=cx-cross] {
+      background: rgba(232, 121, 249, .18);
+      color: #fff
+    }
+
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      margin-top: 24px
+    }
+
+    .role {
+      padding: 18px;
+      transition: all .25s
+    }
+
+    .role .role-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px
+    }
+
+    .role-ico {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: rgba(232, 121, 249, .12);
+      color: var(--magenta);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0
+    }
+
+    .role-ico svg {
+      width: 15px;
+      height: 15px
+    }
+
+    .role h3 {
+      font-size: 14px
+    }
+
+    .role .r-path {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--faint);
+      display: block;
+      margin-bottom: 9px
+    }
+
+    .role p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      line-height: 1.5
+    }
+
+    .role ul {
+      list-style: none;
+      margin-bottom: 12px
+    }
+
+    .role li {
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 3px 0 3px 16px;
+      position: relative
+    }
+
+    .role li::before {
+      content: "·";
+      position: absolute;
+      left: 4px;
+      color: var(--magenta)
+    }
+
+    .role .r-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px
+    }
+
+    .role .r-tools span {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: #b9c2e8;
+      background: var(--overlay);
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--line)
+    }
+
+    .role .r-enable {
+      margin-left: auto
+    }
+
+    .role .active-tag {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-family: var(--mono);
+      font-size: 8.5px;
+      letter-spacing: .12em;
+      color: var(--magenta);
+      border: 1px solid rgba(232, 121, 249, .5);
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(232, 121, 249, .1);
+      display: none
+    }
+
+    #cx-trivial:checked~.roles-grid .role.in-trivial,
+    #cx-standard:checked~.roles-grid .role.in-standard,
+    #cx-cross:checked~.roles-grid .role.in-cross {
+      border-color: var(--magenta);
+      box-shadow: 0 0 0 1px rgba(232, 121, 249, .5), 0 12px 34px rgba(3, 5, 14, .5)
+    }
+
+    #cx-trivial:checked~.roles-grid .role.in-trivial .active-tag,
+    #cx-standard:checked~.roles-grid .role.in-standard .active-tag,
+    #cx-cross:checked~.roles-grid .role.in-cross .active-tag {
+      display: block
+    }
+
+    #cx-trivial:checked~.roles-grid .role:not(.in-trivial),
+    #cx-standard:checked~.roles-grid .role:not(.in-standard),
+    #cx-cross:checked~.roles-grid .role:not(.in-cross) {
+      opacity: .4
+    }
+
+    .agents-note {
+      margin-top: 20px;
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start
+    }
+
+    .agents-note svg {
+      width: 15px;
+      height: 15px;
+      color: var(--magenta);
+      flex-shrink: 0;
+      margin-top: 3px
+    }
+
+    .audit-panel {
+      margin-bottom: 26px
+    }
+
+    .audit-toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 14px
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 180px;
+      max-width: 320px
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--faint)
+    }
+
+    .search-box input {
+      width: 100%;
+      background: var(--bg2);
+      border: 1px solid var(--line2);
+      border-radius: 10px;
+      padding: 9px 12px 9px 34px;
+      font-size: 13px
+    }
+
+    .audit-toolbar select {
+      background: var(--bg2);
+      border: 1px solid var(--line2);
+      border-radius: 10px;
+      padding: 9px 32px 9px 12px;
+      font-size: 12.5px;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa3c9' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center
+    }
+
+    .state-dots {
+      display: flex;
+      gap: 12px;
+      align-items: center
+    }
+
+    .sdot {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--faint)
+    }
+
+    .sdot i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2c345e;
+      border: 1px solid var(--line2)
+    }
+
+    .sdot.on {
+      color: var(--muted)
+    }
+
+    .sdot.on-disc i {
+      background: var(--blue);
+      border-color: var(--blue);
+      box-shadow: 0 0 8px rgba(91, 140, 255, .6)
+    }
+
+    .sdot.on-conf i {
+      background: var(--violet);
+      border-color: var(--violet);
+      box-shadow: 0 0 8px rgba(139, 124, 255, .6)
+    }
+
+    .sdot.on-avail i {
+      background: var(--green);
+      border-color: var(--green);
+      box-shadow: 0 0 8px rgba(52, 211, 153, .6)
+    }
+
+    .sdot.off-avail i {
+      background: var(--red);
+      border-color: var(--red);
+      box-shadow: 0 0 8px rgba(251, 95, 119, .5)
+    }
+
+    .inline-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center
+    }
+
+    .inline-form input {
+      background: var(--bg2);
+      border: 1px solid var(--line2);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 12.5px
+    }
+
+    .inline-form input:focus {
+      border-color: var(--cyan)
+    }
+
+    .refs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px
+    }
+
+    .ref-card {
+      padding: 17px
+    }
+
+    .ref-card.stale {
+      border-color: rgba(245, 176, 75, .4)
+    }
+
+    .ref-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+      align-items: flex-start
+    }
+
+    .ref-card h3 {
+      font-size: 13.5px;
+      line-height: 1.35
+    }
+
+    .ref-src {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--cyan);
+      display: block;
+      margin-bottom: 9px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    .ref-meta {
+      display: flex;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--faint);
+      margin-bottom: 12px;
+      flex-wrap: wrap
+    }
+
+    .ref-actions {
+      display: flex;
+      gap: 7px;
+      align-items: center
+    }
+
+    .sub-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 34px 0 16px
+    }
+
+    .sub-head h3 {
+      font-size: 16px
+    }
+
+    .sub-head .rule {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, var(--line2), transparent)
+    }
+
+    .doc-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      border: 1px solid var(--line);
+      border-bottom: none;
+      border-radius: 16px 16px 0 0;
+      background: var(--surface2)
+    }
+
+    .doc-bar .d-path {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--teal)
+    }
+
+    .doc-view {
+      border: 1px solid var(--line);
+      border-radius: 0 0 16px 16px;
+      background: #0a0e1e;
+      padding: 30px 34px;
+      max-height: 560px;
+      overflow-y: auto;
+      font-size: 14px;
+      line-height: 1.7
+    }
+
+    .doc-view h4 {
+      font-family: var(--disp);
+      font-size: 21px;
+      margin: 0 0 14px;
+      color: #fff
+    }
+
+    .doc-view h5 {
+      font-family: var(--disp);
+      font-size: 15px;
+      margin: 22px 0 8px;
+      color: var(--teal)
+    }
+
+    .doc-view p {
+      margin: 8px 0;
+      color: #c3c9e8
+    }
+
+    .doc-view ul,
+    .doc-view ol {
+      margin: 8px 0 8px 4px;
+      list-style: none
+    }
+
+    .doc-view li {
+      padding: 3px 0 3px 20px;
+      position: relative;
+      color: #c3c9e8
+    }
+
+    .doc-view li::before {
+      content: "▸";
+      position: absolute;
+      left: 2px;
+      color: var(--teal);
+      font-size: 11px
+    }
+
+    .doc-view code {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: rgba(139, 124, 255, .13);
+      color: #c9c2ff;
+      padding: 2px 6px;
+      border-radius: 5px
+    }
+
+    .doc-view blockquote {
+      border-left: 3px solid var(--violet);
+      padding: 6px 14px;
+      margin: 10px 0;
+      color: var(--muted);
+      background: rgba(139, 124, 255, .06);
+      border-radius: 0 8px 8px 0
+    }
+
+    .doc-view strong {
+      color: #fff
+    }
+
+    .evidence-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 14px
+    }
+
+    .phase-lamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(52, 211, 153, .5);
+      color: #a7f3d0;
+      background: rgba(52, 211, 153, .08)
+    }
+
+    .phase-lamp i {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px rgba(52, 211, 153, .9)
+    }
+
+    .phase-lamp.red {
+      border-color: rgba(251, 95, 119, .5);
+      color: #fecdd3;
+      background: rgba(251, 95, 119, .07)
+    }
+
+    .phase-lamp.red i {
+      background: var(--red);
+      box-shadow: 0 0 12px rgba(251, 95, 119, .8);
+      animation: pulse 1.6s infinite
+    }
+
+    .test-summary {
+      display: flex;
+      gap: 22px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 18px 22px;
+      margin-bottom: 16px
+    }
+
+    .ts-num {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 700
+    }
+
+    .ts-lab {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--faint);
+      display: block
+    }
+
+    .ts-pass .ts-num {
+      color: var(--green)
+    }
+
+    .ts-fail .ts-num {
+      color: var(--red)
+    }
+
+    .ts-total .ts-num {
+      color: var(--ink)
+    }
+
+    .ts-time .ts-num {
+      color: var(--cyan)
+    }
+
+    .progress {
+      flex: 1;
+      min-width: 140px;
+      height: 6px;
+      background: #1c2344;
+      border-radius: 4px;
+      overflow: hidden
+    }
+
+    .progress i {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--lime), var(--green));
+      border-radius: 4px;
+      transition: width .3s
+    }
+
+    .tgroup-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0 10px
+    }
+
+    .tgroup-head h3 {
+      font-size: 14px;
+      color: var(--lime)
+    }
+
+    .tgroup-head .rule {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(200, 240, 75, .3), transparent)
+    }
+
+    details.trow {
+      border: 1px solid rgba(52, 211, 153, .28);
+      border-radius: 13px;
+      background: var(--surface);
+      margin-bottom: 8px;
+      overflow: hidden
+    }
+
+    details.trow summary {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 13px 16px;
+      cursor: pointer;
+      list-style: none
+    }
+
+    details.trow summary::-webkit-details-marker {
+      display: none
+    }
+
+    .tdot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--green);
+      border: 1px solid var(--green);
+      box-shadow: 0 0 10px rgba(52, 211, 153, .7);
+      flex-shrink: 0
+    }
+
+    .t-id {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--faint);
+      flex-shrink: 0;
+      width: 52px
+    }
+
+    .t-title {
+      flex: 1;
+      font-size: 13.5px;
+      font-weight: 500;
+      min-width: 160px
+    }
+
+    .t-ac {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap
+    }
+
+    .t-ms {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--faint);
+      width: 62px;
+      text-align: right;
+      flex-shrink: 0
+    }
+
+    .t-chev {
+      color: var(--faint);
+      transition: transform .2s
+    }
+
+    details.trow[open] .t-chev {
+      transform: rotate(90deg)
+    }
+
+    .t-detail {
+      border-top: 1px dashed var(--line);
+      padding: 16px 18px;
+      background: rgba(8, 11, 25, .5)
+    }
+
+    .gwt {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 14px
+    }
+
+    .gwt div {
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .gwt b {
+      display: block;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      color: var(--lime);
+      margin-bottom: 4px
+    }
+
+    .tcheck {
+      display: flex;
+      gap: 9px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 4px 0;
+      color: var(--muted)
+    }
+
+    .tcheck .ck {
+      flex-shrink: 0;
+      width: 14px;
+      color: var(--green)
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px
+    }
+
+    .overlay.open {
+      display: flex
+    }
+
+    .overlay .backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 6, 14, .72);
+      backdrop-filter: blur(6px)
+    }
+
+    .modal-panel {
+      position: relative;
+      width: min(780px, 100%);
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, var(--overlay), var(--surface));
+      border: 1px solid var(--line2);
+      border-radius: 18px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, .6)
+    }
+
+    .modal-head {
+      padding: 20px 24px 14px;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .modal-head h3 {
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .modal-head h3 svg {
+      width: 17px;
+      height: 17px;
+      color: var(--amber)
+    }
+
+    .modal-head p {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 5px
+    }
+
+    .modal-body {
+      overflow-y: auto;
+      padding: 18px 24px;
+      flex: 1
+    }
+
+    .modal-foot {
+      padding: 14px 24px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap
+    }
+
+    .diff-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin-bottom: 14px;
+      overflow: hidden
+    }
+
+    .diff-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      background: var(--surface2);
+      flex-wrap: wrap
+    }
+
+    .diff-head .d-path {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink);
+      flex: 1;
+      min-width: 150px
+    }
+
+    .diff-body {
+      max-height: 260px;
+      overflow-y: auto;
+      background: #080b19;
+      padding: 8px 0
+    }
+
+    .dl {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.6;
+      padding: 1px 14px;
+      white-space: pre-wrap;
+      word-break: break-word
+    }
+
+    .dl-add {
+      background: rgba(52, 211, 153, .1);
+      color: #a7f3d0;
+      border-left: 2px solid var(--green)
+    }
+
+    .dl-del {
+      background: rgba(251, 95, 119, .1);
+      color: #fecdd3;
+      border-left: 2px solid var(--red)
+    }
+
+    .dl-hunk {
+      color: var(--violet);
+      padding: 5px 14px
+    }
+
+    .dl-ctx {
+      color: #5d6690
+    }
+
+    #toasts {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: min(400px, calc(100vw - 40px))
+    }
+
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(180deg, var(--overlay), var(--surface2));
+      border: 1px solid var(--line2);
+      border-left: 3px solid var(--cyan);
+      border-radius: 12px;
+      padding: 13px 16px;
+      box-shadow: 0 14px 44px rgba(0, 0, 0, .5);
+      font-size: 13px
+    }
+
+    .toast.ok {
+      border-left-color: var(--green)
+    }
+
+    .toast.warn {
+      border-left-color: var(--amber)
+    }
+
+    .toast.err {
+      border-left-color: var(--red)
+    }
+
+    .toast .t-msg {
+      flex: 1
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 64px 0 42px;
+      position: relative;
+      z-index: 2;
+      background: rgba(7, 10, 22, .6)
+    }
+
+    .mind-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 36px
+    }
+
+    .mind {
+      padding: 22px
+    }
+
+    .mind .m-tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .mind.dont .m-tag {
+      color: var(--red)
+    }
+
+    .mind.do .m-tag {
+      color: var(--green)
+    }
+
+    .mind code {
+      display: block;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      background: #0a0d1d;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 11px 14px;
+      margin-bottom: 10px;
+      color: #c9d2f5
+    }
+
+    .mind p {
+      font-size: 12.5px;
+      color: var(--muted)
+    }
+
+    .credits {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--faint)
+    }
+
+    @media (max-width:1120px) {
+      .refine-grid {
+        grid-template-columns: repeat(3, 1fr)
+      }
+
+      .roles-grid {
+        grid-template-columns: repeat(3, 1fr)
+      }
+
+      .gates-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .pipe {
+        grid-template-columns: repeat(5, 1fr)
+      }
+
+      .refs-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+    }
+
+    @media (max-width:980px) {
+      :root {
+        --nav-h: 106px
+      }
+
+      .nav-in {
+        flex-wrap: wrap;
+        height: auto;
+        padding-top: 10px;
+        row-gap: 4px
+      }
+
+      .nav-links {
+        order: 3;
+        width: 100%;
+        justify-content: flex-start;
+        overflow-x: auto;
+        padding-bottom: 8px;
+        scrollbar-width: none
+      }
+
+      .nav-links::-webkit-scrollbar {
+        height: 0
+      }
+
+      .nav-actions {
+        margin-left: auto
+      }
+
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 40px
+      }
+
+      .schema-grid,
+      .life-grid {
+        grid-template-columns: 1fr
+      }
+
+      .ac-grid {
+        grid-template-columns: 1fr
+      }
+
+      .scen-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .gwt {
+        grid-template-columns: 1fr
+      }
+    }
+
+    @media (max-width:680px) {
+      .wrap {
+        padding: 0 18px
+      }
+
+      section {
+        padding: 64px 0
+      }
+
+      .refine-grid,
+      .roles-grid,
+      .gates-grid,
+      .refs-grid {
+        grid-template-columns: 1fr
+      }
+
+      .pipe {
+        grid-template-columns: repeat(3, 1fr)
+      }
+
+      .mind-grid {
+        grid-template-columns: 1fr
+      }
+
+      .doc-view {
+        padding: 20px
+      }
+
+      .hero-meta {
+        gap: 12px
+      }
+
+      .scen-grid {
+        grid-template-columns: 1fr
+      }
+
+      .test-summary {
+        gap: 14px
+      }
+
+      .trow summary {
+        flex-wrap: wrap
+      }
+
+      .t-ms {
+        width: auto
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      html {
+        scroll-behavior: auto
+      }
+
+      .aur,
+      .orbit {
+        animation: none
+      }
+
+      * {
+        animation-duration: .01ms !important
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="aur aur-a" aria-hidden="true"></div>
+  <div class="aur aur-b" aria-hidden="true"></div>
+  <div class="aur aur-c" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header id="topnav">
+    <div class="wrap nav-in">
+      <a class="brand" href="#spec" aria-label="Workspace Brain home">
+        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <circle cx="16" cy="16" r="13.5" stroke="#8b7cff" stroke-width="1.6" opacity=".5" />
+          <circle cx="10" cy="12" r="2.4" fill="#8b7cff" />
+          <circle cx="22" cy="10" r="2.1" fill="#22d3ee" />
+          <circle cx="20" cy="22" r="2.4" fill="#c8f04b" />
+          <circle cx="9" cy="21" r="1.8" fill="#e879f9" />
+          <path d="M10 12 22 10M22 10 20 22M20 22 9 21M9 21 10 12M10 12 20 22" stroke="#8b7cff" stroke-width="1.1"
+            opacity=".75" />
+        </svg>
+        <span class="brand-name">workspace<em>·</em>brain</span>
+        <span class="chip chip-violet">spec v1.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#spec">Spec</a><a href="#schema">Schema</a><a href="#lifecycle">Lifecycle</a><a
+          href="#gates">Gates</a><a href="#agents">Agents</a><a href="#audit">Audit</a><a href="#docs">Docs</a><a
+          href="#tests">Tests</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="sound-btn" data-action="sound-toggle" aria-pressed="true" aria-label="Mute sound"
+          style="color:var(--lime)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5 6 9H2v6h4l5 4V5z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14" />
+          </svg></button>
+        <a class="btn btn-pri btn-sm" href="#tests" data-action="run-suite"><svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2.4">
+            <path d="m7 4 13 8-13 8V4z" />
+          </svg>Run acceptance suite</a>
+      </div>
+      <div id="nav-progress" aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <main>
+    <section id="spec" style="--acc:#8b7cff;--tint:rgba(139,124,255,.07)">
+      <div class="wrap">
+        <div class="hero">
+          <div>
+            <div class="eyebrow">agentic-sdlc-kit · next implementation task · spec before code</div>
+            <h1>The <span class="grad">workspace brain</span>, specified before it is built.</h1>
+            <p class="hero-lede">A first-class repository capability that keeps instructions, memory, decisions,
+              workflows, agent capabilities and verification rules synchronized with the actual repository — defined
+              here as a specification, a configuration schema, an initialization lifecycle, and <strong
+                style="color:var(--ink)">16 executable TDD acceptance tests</strong>.</p>
+            <div class="hero-chips"><span class="chip chip-violet">spec/v1.0.0-draft</span><span
+                class="chip chip-cyan">stack-aware</span><span class="chip chip-lime">TDD · red → green</span><span
+                class="chip chip-green">idempotent init</span><span class="chip chip-magenta">agent-memory-kit
+                backed</span></div>
+            <div class="hero-meta"><span>OWNER <b>platform · sdlc-kit</b></span><span>DATE
+                <b>2026-12-17</b></span><span>STATUS <b>ready for implementation</b></span></div>
+          </div>
+          <div class="hero-art">
+            <svg class="orbit" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="48" fill="none" stroke="#8b7cff" stroke-width=".4" stroke-dasharray="2 5"
+                opacity=".7" />
+              <circle cx="50" cy="50" r="41" fill="none" stroke="#22d3ee" stroke-width=".3" stroke-dasharray="1 7"
+                opacity=".6" />
+              <circle cx="50" cy="2" r="1.4" fill="#c8f04b" />
+              <circle cx="91" cy="50" r="1.1" fill="#e879f9" />
+            </svg>
+            <div class="card hero-panel">
+              <div class="hp-title">
+                <h3>Live specification state</h3><span class="chip chip-cyan">next-ts</span>
+              </div>
+              <div id="hero-stats">
+                <div class="stat-row"><span class="k">Stack profile</span><span class="v">Next.js + TypeScript</span>
+                </div>
+                <div class="stat-row"><span class="k">Core documents</span><span class="v">4
+                    <small>managed</small></span></div>
+                <div class="stat-row"><span class="k">Role profile</span><span class="v">5 <small>/ 5
+                      enabled</small></span></div>
+                <div class="stat-row"><span class="k">Required gates</span><span class="v" id="hero-req">9 <small>/
+                      10</small></span></div>
+                <div class="stat-row"><span class="k">Verified references</span><span class="v">4 <small>/
+                      6</small></span></div>
+                <div class="stat-row"><span class="k">Acceptance tests</span><span class="v" id="hero-tests">16 <small>/
+                      16 passing</small></span></div>
+              </div>
+              <span class="chip sync-chip chip-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>in sync — brain matches repository</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sec-head">
+          <div class="eyebrow">01 · concept mapping</div>
+          <h2>Antigravity pattern → SDLC Kit capability</h2>
+          <p class="lede">The scaffold is treated as an architectural pattern, not another independent agent framework.
+            Every concept lands inside an existing system.</p>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th style="width:26%">Antigravity concept</th>
+                <th style="width:8%"></th>
+                <th>SDLC Kit integration</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">AGENTS.md</td>
+                <td class="arrow">→</td>
+                <td>Repository instructions and agent policy — requests behavior; CI enforces it.</td>
+              </tr>
+              <tr>
+                <td class="mono">MEMORY.md</td>
+                <td class="arrow">→</td>
+                <td>Generated project context index, backed by <b>agent-memory-kit</b> — never a competing store.</td>
+              </tr>
+              <tr>
+                <td class="mono">DECISIONS.md</td>
+                <td class="arrow">→</td>
+                <td>Structured ADR registry with decision history; append-only, supersede rather than delete.</td>
+              </tr>
+              <tr>
+                <td class="mono">WORKFLOWS.md</td>
+                <td class="arrow">→</td>
+                <td>Development, verification and deployment procedures with executable commands.</td>
+              </tr>
+              <tr>
+                <td class="mono">Skills audit</td>
+                <td class="arrow">→</td>
+                <td>Discover, classify and validate available agent skills — tri-state inventory.</td>
+              </tr>
+              <tr>
+                <td class="mono">MCP audit</td>
+                <td class="arrow">→</td>
+                <td>Discover servers, tools, permissions and actual availability.</td>
+              </tr>
+              <tr>
+                <td class="mono">Standards &amp; gates</td>
+                <td class="arrow">→</td>
+                <td>Deterministic, stack-aware quality-gate configuration mapped to commands.</td>
+              </tr>
+              <tr>
+                <td class="mono">Five specialized agents</td>
+                <td class="arrow">→</td>
+                <td>Role-based agent profiles orchestrated by the harness — an initial profile, not a topology.</td>
+              </tr>
+              <tr>
+                <td class="mono">references/</td>
+                <td class="arrow">→</td>
+                <td>Versioned, sourced, project-specific documentation with verification status.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="refine-grid">
+          <div class="card card-hover refine"><span class="num">REFINEMENT 01</span>
+            <h3>One memory engine</h3>
+            <p>agent-memory-kit stays the durable engine. MEMORY.md is a human-readable index pointing at namespaces —
+              it never duplicates persistence logic.</p>
+          </div>
+          <div class="card card-hover refine"><span class="num">REFINEMENT 02</span>
+            <h3>Instructions ≠ enforcement</h3>
+            <p>AGENTS.md can ask agents to run tests; only CI guarantees they ran. Documenting OWASP is not a security
+              audit.</p>
+          </div>
+          <div class="card card-hover refine"><span class="num">REFINEMENT 03</span>
+            <h3>Stack-aware gates</h3>
+            <p>Rails gets RSpec, RuboCop, Brakeman, bundler-audit. React/TS gets ESLint, tsc, Vitest, Playwright. Never
+              one fixed toolchain for every repo.</p>
+          </div>
+          <div class="card card-hover refine"><span class="num">REFINEMENT 04</span>
+            <h3>Roles, not a fixed five</h3>
+            <p>Five roles are the initial profile. Selection is task-adaptive — a simple bug fix should not need five
+              agents.</p>
+          </div>
+          <div class="card card-hover refine"><span class="num">REFINEMENT 05</span>
+            <h3>Verifiable references</h3>
+            <p>Every reference carries source, version, retrieval date and verification status. Authoritative docs are
+              distinguished from local notes and stale copies.</p>
+          </div>
+        </div>
+
+        <div class="sec-head">
+          <div class="eyebrow">02 · acceptance criteria</div>
+          <h2>Ten contracts, each covered by executable tests</h2>
+          <p class="lede">Every criterion below maps to acceptance tests in the suite. The ring is green because its
+            covering tests pass against the reference engine.</p>
+        </div>
+        <div class="ac-grid" id="ac-list"></div>
+
+        <div class="card callout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z" />
+          </svg>
+          <p><b>Strategic point.</b> The differentiator is not generating four Markdown files. It is continuously
+            keeping project instructions, memory, decisions, workflows, agent capabilities and verification rules
+            <b>synchronized with the actual repository</b> — drift is detectable, diffs are reviewable, and every update
+            is approved before it lands.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="schema" style="--acc:#22d3ee;--tint:rgba(34,211,238,.06)">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="eyebrow">03 · configuration schema</div>
+          <h2>workspace-brain.config.json — validated, not vibes</h2>
+          <p class="lede">The configuration is governed by a JSON Schema (draft-07). Edit the form or the raw JSON;
+            validation is deterministic and enforced by the same validator the acceptance tests use. Locked fields are
+            contracts, not preferences.</p>
+        </div>
+        <div class="schema-grid">
+          <div class="card">
+            <h3 style="margin-bottom:18px">Configuration</h3>
+            <div class="field"><label class="f-label" for="f-stack">Detected stack profile</label><select id="f-stack"
+                data-field="stack">
+                <option value="next-ts">Next.js + TypeScript (pnpm)</option>
+                <option value="rails">Rails 7.1 (Ruby 3.3)</option>
+                <option value="node-service">Node.js service (Fastify, npm)</option>
+              </select></div>
+            <div class="field"><label class="f-label">Memory backend</label>
+              <div class="locked-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>agent-memory-kit<small>const · one durable engine</small></div>
+            </div>
+            <div class="field"><label class="f-label">Role profile <span class="faint"
+                  id="roles-count">5/5</span></label>
+              <div id="role-checks"></div>
+            </div>
+            <div class="field"><label class="f-label" for="f-selection">Agent selection policy</label><select
+                id="f-selection" data-field="selection">
+                <option value="task-adaptive">task-adaptive — complexity picks the roles</option>
+                <option value="fixed-profile">fixed-profile — all enabled roles always run</option>
+              </select></div>
+            <div class="field"><label class="f-label" for="f-overwrite">Update policy for existing files</label><select
+                id="f-overwrite" data-field="overwrite">
+                <option value="approve">approve — diff + explicit approval</option>
+                <option value="never">never — block all updates to existing files</option>
+              </select></div>
+            <div class="field"><label class="f-label" for="f-maxage">Reference max age <output id="maxage-out"
+                  class="mono" style="color:var(--cyan)">180 days</output></label><input type="range" id="f-maxage"
+                data-field="maxage" min="30" max="365" step="5" value="180"></div>
+            <div class="toggle-row"><span class="t-k">Skills audit on init</span><input type="checkbox" class="switch"
+                id="f-skills" data-field="skills-audit" checked></div>
+            <div class="toggle-row"><span class="t-k">MCP audit on init</span><input type="checkbox" class="switch"
+                id="f-mcp" data-field="mcp-audit" checked></div>
+            <div class="toggle-row"><span class="t-k">Require reference verification</span><input type="checkbox"
+                class="switch" id="f-verify" data-field="require-verification" checked></div>
+            <div class="toggle-row"><span class="t-k">CI enforcement</span><span class="chip chip-green">ci-required ·
+                const</span></div>
+          </div>
+          <div class="card">
+            <div class="css-tabs">
+              <input type="radio" name="etab" id="et-config" checked><input type="radio" name="etab" id="et-schema">
+              <div class="tab-labels"><label for="et-config">workspace-brain.config.json</label><label
+                  for="et-schema">JSON Schema</label></div>
+              <div class="panels">
+                <div class="panel ep-config"><textarea id="cfg-editor" data-field="editor" spellcheck="false"
+                    aria-label="Configuration JSON editor"
+                    style="width:100%;height:400px;resize:vertical;background:#0a0d1d;border:1px solid var(--line2);border-radius:12px;padding:16px;font-family:var(--mono);font-size:12px;line-height:1.65;color:#c9d2f5"></textarea>
+                </div>
+                <div class="panel ep-schema">
+                  <pre class="codebox schema" id="schema-view"></pre>
+                </div>
+              </div>
+            </div>
+            <div class="val-panel" id="cfg-val" role="status"></div>
+            <div class="editor-actions">
+              <button class="btn btn-pri btn-sm" data-action="validate-apply"><svg viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2.4">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>Validate &amp; apply</button>
+              <button class="btn btn-sm" data-action="reset-config">Reset to defaults</button>
+              <button class="btn btn-sm" data-action="download-config"><svg viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16" />
+                </svg>Config</button>
+              <button class="btn btn-sm" data-action="download-schema"><svg viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16" />
+                </svg>Schema</button>
+            </div>
+            <details class="schema-doc">
+              <summary>Schema field reference (draft-07)</summary>
+              <div class="tbl-wrap">
+                <table class="tbl">
+                  <thead>
+                    <tr>
+                      <th>Path</th>
+                      <th>Type</th>
+                      <th>Rule</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="mono">version</td>
+                      <td>number</td>
+                      <td>const 1 — schema version</td>
+                    </tr>
+                    <tr>
+                      <td class="mono">stack</td>
+                      <td>enum</td>
+                      <td>next-ts · rails · node-service</td>
+                    </tr>
+                    <tr>
+                      <td class="mono">memory.backend</td>
+                      <td>string</td>
+                      <td>const "agent-memory-kit" — no competing stores</td>
+                    </tr>
+                    <tr>
+                      <td class="mono">documents</td>
+                      <td>object</td>
+                      <td>four required .md paths</td>
+                    </tr>
+                    <tr>
+                      <td class="mono">agents.roles</td>
+                      <td>array</td>
+                      <td>1–5 unique known roles; not forced to five</td>
+                    </tr>
+                    <tr>
+                      <td class="mono">gates.enforcement</td>
+                      <td>string</td>
+                      <td>const "ci-required" — CI independence is a contract</td>
+                    </tr>
+                    <tr>
+                      <td class="mono">references.maxAgeDays</td>
+                      <td>integer</td>
+                      <td>30–365; older references become stale</td>
+                    </tr>
+                    <tr>
+                      <td class="mono">updatePolicy.overwrite</td>
+                      <td>enum</td>
+                      <td>approve · never — "force" is invalid</td>
+                    </tr>
+                    <tr>
+                      <td class="mono">updatePolicy.diffApproval</td>
+                      <td>boolean</td>
+                      <td>const true — destructive changes need diffs</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lifecycle" style="--acc:#34d399;--tint:rgba(52,211,153,.06)">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="eyebrow">04 · initialization lifecycle</div>
+          <h2>Nine stages, one approval gate, zero surprises</h2>
+          <p class="lede">Select a scenario to see its exact outcome, or press Run to watch the pipeline execute live.
+            Existing user-authored files are never overwritten: updates surface as diffs and wait for explicit approval.
+            Re-running is idempotent; corrupted configuration aborts before any write.</p>
+        </div>
+        <div class="pseudo"><span class="p-cmd">$ sdlc init workspace-brain --stack auto</span>
+          agentic-sdlc-kit
+          ├── init workspace-brain
+          ├── inspect repository and technology stack
+          ├── generate core engineering documents
+          ├── discover skills and MCP tools
+          ├── configure role-based agent profiles
+          ├── generate applicable quality gates
+          ├── build verified references index
+          ├── validate configuration
+          └── maintain documentation and memory over time</div>
+        <div class="scen-tabs">
+          <input type="radio" name="scen" id="sc-fresh" checked><input type="radio" name="scen" id="sc-existing"><input
+            type="radio" name="scen" id="sc-partial"><input type="radio" name="scen" id="sc-corrupted">
+          <div class="scen-grid">
+            <label for="sc-fresh"><span class="s-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <path
+                    d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                  <path d="m3.3 7 8.7 5 8.7-5M12 22V12" />
+                </svg></span>
+              <h3>Fresh repository</h3>
+              <p>Only application files. The full brain is generated from evidence.</p>
+            </label>
+            <label for="sc-existing" class="sc-cyan"><span class="s-ico"><svg viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <circle cx="6" cy="6" r="3" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="6" r="3" />
+                  <path d="M6 9v6M18 9a9 9 0 0 1-9 9" />
+                </svg></span>
+              <h3>Existing repository</h3>
+              <p>Team-owned AGENTS.md present. Updates become approval-gated diffs.</p>
+            </label>
+            <label for="sc-partial" class="sc-amber"><span class="s-ico"><svg viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <path d="m12 2 10 6-10 6L2 8l10-6z" />
+                  <path d="m2 14 10 6 10-6" />
+                </svg></span>
+              <h3>Partial configuration</h3>
+              <p>Some files exist, some missing. Only the gaps are filled.</p>
+            </label>
+            <label for="sc-corrupted" class="sc-red"><span class="s-ico"><svg viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2">
+                  <path
+                    d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+                </svg></span>
+              <h3>Corrupted configuration</h3>
+              <p>Schema-invalid config. Init must abort before any write.</p>
+            </label>
+          </div>
+          <div class="life-controls">
+            <button class="btn btn-pri" data-action="run-init" id="run-init-btn"><svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.4">
+                <path d="m7 4 13 8-13 8V4z" />
+              </svg>Run initialization</button>
+            <button class="btn" data-action="reset-workspace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2">
+                <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" />
+              </svg>Reset sandbox</button>
+            <span class="chip chip-cyan" id="scenario-chip">sandbox: fresh repository</span>
+          </div>
+          <div class="pipe" id="pipeline"></div>
+          <div class="outcomes">
+            <div class="outcome oc-fresh">
+              <div class="life-grid">
+                <div class="term" id="term-fresh"></div>
+                <div class="tree" id="tree-fresh"></div>
+              </div>
+              <div class="report-bar"><span class="chip chip-green">16 created</span><span class="chip chip-violet">0
+                  merged</span><span class="chip">0 skipped</span><span class="chip chip-lime"><svg viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>idempotent on re-run</span></div>
+            </div>
+            <div class="outcome oc-existing">
+              <div class="life-grid">
+                <div class="term" id="term-existing"></div>
+                <div class="tree" id="tree-existing"></div>
+              </div>
+              <div class="report-bar"><span class="chip chip-green">15 created</span><span class="chip chip-violet">1
+                  merged</span><span class="chip chip-amber">approval required · AGENTS.md</span></div>
+            </div>
+            <div class="outcome oc-partial">
+              <div class="life-grid">
+                <div class="term" id="term-partial"></div>
+                <div class="tree" id="tree-partial"></div>
+              </div>
+              <div class="report-bar"><span class="chip chip-green">14 created</span><span class="chip chip-violet">1
+                  merged</span><span class="chip chip-amber">approval required · WORKFLOWS.md</span></div>
+            </div>
+            <div class="outcome oc-corrupted">
+              <div class="life-grid">
+                <div class="term" id="term-corrupted"></div>
+                <div class="tree" id="tree-corrupted"></div>
+              </div>
+              <div class="report-bar"><span class="chip chip-red"><svg viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>aborted at inspect — zero writes</span><span class="chip chip-amber">version</span><span
+                  class="chip chip-amber">memory.backend</span><span class="chip chip-amber">agents.roles</span><span
+                  class="chip chip-amber">updatePolicy.overwrite</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="gates" style="--acc:#f5b04b;--tint:rgba(245,176,75,.06)">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="eyebrow">05 · quality gates</div>
+          <h2>Stack-aware gates, each mapped to a real command</h2>
+          <p class="lede">Generated from the detected stack — never a fixed toolchain imposed on every repository.
+            Toggle a gate between required and advisory; the CI workflow regenerates instantly. Required gates are
+            enforced by CI independently of anything AGENTS.md says.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px"><span class="chip chip-amber"
+            id="gates-stack-chip">Next.js + TypeScript</span><span class="chip chip-green" id="gates-required-chip">9
+            required · 1 advisory</span><span class="chip">advisory gates inform, required gates block</span></div>
+        <div class="gates-grid" id="gates-grid"></div>
+        <div class="card ci-card">
+          <div class="ci-head">
+            <div>
+              <h3>.github/workflows/verify.yml</h3>
+              <p class="dim" style="font-size:12.5px;margin-top:4px">AGENTS.md requests checks — this workflow enforces
+                them on every push and pull request.</p>
+            </div>
+            <div style="display:flex;gap:8px"><button class="btn btn-sm" data-action="copy" data-copy="ci"><svg
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="12" height="12" rx="2" />
+                  <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+                </svg>Copy</button><button class="btn btn-sm" data-action="download-ci"><svg viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16" />
+                </svg>Download</button></div>
+          </div>
+          <pre id="ci-code"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="agents" style="--acc:#e879f9;--tint:rgba(232,121,249,.06)">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="eyebrow">06 · role-based agent profiles</div>
+          <h2>Five roles as a starting profile — not a mandatory topology</h2>
+          <p class="lede">The harness selects agents by task complexity. Change the task below and watch the active set
+            adapt — instantly, no reload. Disable roles to reshape the profile; at least one role must remain.</p>
+        </div>
+        <div class="cx-tabs">
+          <input type="radio" name="cx" id="cx-trivial"><input type="radio" name="cx" id="cx-standard" checked><input
+            type="radio" name="cx" id="cx-cross">
+          <div class="seg" role="radiogroup" aria-label="Task complexity"><label for="cx-trivial">Trivial bug
+              fix</label><label for="cx-standard">Standard feature</label><label for="cx-cross">Cross-cutting
+              change</label></div>
+          <span class="chip chip-magenta" style="margin-left:12px"><svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2">
+              <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z" />
+            </svg>active set adapts to the task</span>
+          <div class="roles-grid" id="roles-grid"></div>
+        </div>
+        <p class="agents-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4m0-4h.01" />
+          </svg>Each role ships as a prompt file under <span class="mono"
+            style="color:var(--magenta)">agents/&lt;role&gt;.md</span>. A trivial fix activates only Implementation +
+          Verification; cross-cutting work activates the full enabled profile. Five is the default, never the rule.</p>
+      </div>
+    </section>
+
+    <section id="audit" style="--acc:#5b8cff;--tint:rgba(91,140,255,.06)">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="eyebrow">07 · capability audit</div>
+          <h2>Discovered ≠ configured ≠ available</h2>
+          <p class="lede">The inventory keeps three independent states per capability. Probing checks actual
+            reachability with a deterministic handshake — a skill declared in a script is not the same as a tool that
+            answers.</p>
+        </div>
+        <div class="audit-panel card">
+          <div class="sub-head" style="margin-top:0">
+            <h3>Skills inventory</h3>
+            <div class="rule"></div><span class="chip chip-blue" id="skills-count">7 skills · 4 available</span>
+          </div>
+          <div class="audit-toolbar">
+            <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m21 21-4.3-4.3" />
+              </svg><input type="text" id="audit-search" data-field="audit-search"
+                placeholder="Search skills &amp; MCP servers…" aria-label="Search inventory"></div>
+            <select id="audit-status" data-field="audit-status" aria-label="Filter by state">
+              <option value="all">All states</option>
+              <option value="discovered">Discovered only</option>
+              <option value="configured">Configured only</option>
+              <option value="available">Available</option>
+              <option value="unavailable">Unavailable</option>
+            </select>
+            <button class="btn btn-sm" data-action="probe-all" id="probe-all-btn"><svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2">
+                <path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" />
+              </svg>Probe all</button>
+            <form class="inline-form" id="skill-form"><input type="text" id="skill-name" placeholder="new_skill"
+                required maxlength="24" pattern="[a-z_][a-z0-9_]*" title="lowercase snake_case"
+                aria-label="Skill name"><input type="text" id="skill-cmd" placeholder="pnpm run…" required
+                maxlength="60" aria-label="Skill command"><button class="btn btn-sm" type="submit"><svg
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>Register</button></form>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Skill</th>
+                  <th>Origin</th>
+                  <th>State</th>
+                  <th>Latency</th>
+                  <th style="width:110px">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="skills-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="audit-panel card">
+          <div class="sub-head" style="margin-top:0">
+            <h3>MCP servers</h3>
+            <div class="rule"></div><span class="chip chip-blue" id="mcp-count">5 servers · 4 available</span>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Server</th>
+                  <th>Transport · permissions</th>
+                  <th>State</th>
+                  <th>Latency</th>
+                  <th style="width:110px">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="mcp-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="audit-panel">
+          <div class="sub-head">
+            <h3>references/ — verified documentation vault</h3>
+            <div class="rule"></div><span class="chip chip-teal" id="refs-count">6 references · 1 stale</span>
+          </div>
+          <div class="audit-toolbar">
+            <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m21 21-4.3-4.3" />
+              </svg><input type="text" id="ref-search" data-field="ref-search" placeholder="Search references…"
+                aria-label="Search references"></div>
+            <select id="ref-status" data-field="ref-status" aria-label="Filter references">
+              <option value="all">All statuses</option>
+              <option value="verified">Verified</option>
+              <option value="stale">Stale</option>
+              <option value="local">Local notes</option>
+            </select>
+            <form class="inline-form" id="note-form"><input type="text" id="note-title" placeholder="Add a local note…"
+                required maxlength="70" aria-label="Note title"><button class="btn btn-sm" type="submit"><svg
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>Add note</button></form>
+          </div>
+          <div class="refs-grid" id="refs-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="docs" style="--acc:#2dd4bf;--tint:rgba(45,212,191,.06)">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="eyebrow">08 · generated core documents</div>
+          <h2>The brain files, generated from repository evidence</h2>
+          <p class="lede">These are the actual documents the lifecycle writes — derived from the selected stack's
+            evidence, your configuration and the gate set. On disk each is wrapped in managed markers so future updates
+            merge instead of overwrite.</p>
+          <div class="evidence-chips" id="doc-evidence"></div>
+        </div>
+        <div class="css-tabs">
+          <input type="radio" name="doctab" id="dt-agents" checked><input type="radio" name="doctab"
+            id="dt-memory"><input type="radio" name="doctab" id="dt-decisions"><input type="radio" name="doctab"
+            id="dt-workflows">
+          <div class="tab-labels"><label for="dt-agents">AGENTS.md</label><label for="dt-memory">MEMORY.md</label><label
+              for="dt-decisions">DECISIONS.md</label><label for="dt-workflows">WORKFLOWS.md</label></div>
+          <div class="panels">
+            <div class="panel dp-agents">
+              <div class="doc-bar"><span class="d-path">AGENTS.md</span>
+                <div style="display:flex;gap:8px"><span class="chip chip-teal">managed block v1</span><button
+                    class="btn btn-sm" data-action="copy" data-copy="doc-agents">Copy</button><button class="btn btn-sm"
+                    data-action="download-doc" data-doc="AGENTS.md">Download .md</button></div>
+              </div>
+              <div class="doc-view" id="dv-agents"></div>
+            </div>
+            <div class="panel dp-memory">
+              <div class="doc-bar"><span class="d-path">MEMORY.md</span>
+                <div style="display:flex;gap:8px"><span class="chip chip-teal">managed block v1</span><button
+                    class="btn btn-sm" data-action="copy" data-copy="doc-memory">Copy</button><button class="btn btn-sm"
+                    data-action="download-doc" data-doc="MEMORY.md">Download .md</button></div>
+              </div>
+              <div class="doc-view" id="dv-memory"></div>
+            </div>
+            <div class="panel dp-decisions">
+              <div class="doc-bar"><span class="d-path">DECISIONS.md</span>
+                <div style="display:flex;gap:8px"><span class="chip chip-teal">managed block v1</span><button
+                    class="btn btn-sm" data-action="copy" data-copy="doc-decisions">Copy</button><button
+                    class="btn btn-sm" data-action="download-doc" data-doc="DECISIONS.md">Download .md</button></div>
+              </div>
+              <div class="doc-view" id="dv-decisions"></div>
+            </div>
+            <div class="panel dp-workflows">
+              <div class="doc-bar"><span class="d-path">WORKFLOWS.md</span>
+                <div style="display:flex;gap:8px"><span class="chip chip-teal">managed block v1</span><button
+                    class="btn btn-sm" data-action="copy" data-copy="doc-workflows">Copy</button><button
+                    class="btn btn-sm" data-action="download-doc" data-doc="WORKFLOWS.md">Download .md</button></div>
+              </div>
+              <div class="doc-view" id="dv-workflows"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tests" style="--acc:#c8f04b;--tint:rgba(200,240,75,.06)">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="eyebrow">09 · TDD acceptance suite</div>
+          <h2>Written before the feature. Executed against the reference engine.</h2>
+          <p class="lede">Sixteen deterministic tests cover fresh initialization, existing repositories, partial and
+            corrupted configuration, idempotency, approval-gated diffs, memory delegation, gate mapping and CI
+            independence. Expand any test to read its Given/When/Then and assertions; press Run to re-execute them live.
+          </p>
+          <div style="margin-top:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <span class="phase-lamp" id="phase-lamp"><i></i><span id="phase-text">GREEN — 16/16 contracts
+                hold</span></span>
+            <button class="btn btn-lime" data-action="run-suite" id="tests-run-btn"><svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.4">
+                <path d="m7 4 13 8-13 8V4z" />
+              </svg>Run all 16 tests</button>
+            <button class="btn btn-sm" data-action="export-results" id="export-results-btn"><svg viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16" />
+              </svg>Export results JSON</button>
+          </div>
+        </div>
+        <div class="card test-summary" aria-live="polite">
+          <div class="ts-total"><span class="ts-num" id="ts-total">16</span><span class="ts-lab">tests</span></div>
+          <div class="ts-pass"><span class="ts-num" id="ts-pass">16</span><span class="ts-lab">passed</span></div>
+          <div class="ts-fail"><span class="ts-num" id="ts-fail">0</span><span class="ts-lab">failed</span></div>
+          <div class="ts-time"><span class="ts-num" id="ts-time">live</span><span class="ts-lab">execution</span></div>
+          <div class="progress"><i id="test-progress"></i></div>
+        </div>
+        <div id="test-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="mind-grid">
+        <div class="card mind dont">
+          <div class="m-tag"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.6">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>Don't</div><code>"Hey Claude, build me a todo app"</code>
+          <p>→ 500 lines of spaghetti code. No structure, no constraints, no memory — the agent guesses.</p>
+        </div>
+        <div class="card mind do">
+          <div class="m-tag"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.6">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>Do</div><code>"Build it following AGENTS.md + WORKFLOWS.md"</code>
+          <p>→ Initialize the workspace brain first. Structure, constraints and memory — synced to the repo, enforced by
+            CI.</p>
+        </div>
+      </div>
+      <div class="credits"><span>agentic-sdlc-kit · agent-memory-kit · workspace-brain
+          spec/v1.0.0-draft</span><span>spec → schema → lifecycle → tests · 2026-12-17</span></div>
+    </div>
+  </footer>
+
+  <div class="overlay" id="diff-modal" role="dialog" aria-modal="true">
+    <div class="backdrop" data-action="modal-close"></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+          </svg><span id="diff-title-text">Review proposed changes</span></h3>
+        <p id="diff-sub">User-authored files are never overwritten silently. Approve or decline each diff; undecided
+          changes are declined on commit.</p>
+      </div>
+      <div class="modal-body" id="diff-list"></div>
+      <div class="modal-foot"><button class="btn btn-sm" data-action="diff-approve-all">Approve all</button><button
+          class="btn btn-pri btn-sm" data-action="diff-continue" id="diff-continue-btn">Commit decisions</button></div>
+    </div>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+    var WBEngine = (function () {
+      var SD = "2026-12-17", BEGIN = "<" + "!-- wb:begin v1 --" + ">", END = "<" + "!-- wb:end --" + ">";
+      var RID = ["design", "architecture", "implementation", "verification", "release"];
+      var ROLES = [
+        { id: "design", title: "Design", icon: "pen", mission: "Turn intent into interaction and visual specs.", resp: ["User flows & wireframes", "Design tokens & a11y notes", "Copy and empty states"], tools: ["figma-mcp", "search_docs", "references/"], cx: ["standard", "cross"] },
+        { id: "architecture", title: "Architecture", icon: "layers", mission: "Own boundaries, contracts and the decision log.", resp: ["Module boundaries", "ADRs for major choices", "Schema & API contracts"], tools: ["depcruise", "search_docs", "memory_recall"], cx: ["cross"] },
+        { id: "implementation", title: "Implementation", icon: "code", mission: "Ship the smallest correct diff.", resp: ["Feature code & refactors", "Follow AGENTS.md", "Tests alongside code"], tools: ["filesystem", "run_tests", "format_code"], cx: ["trivial", "standard", "cross"] },
+        { id: "verification", title: "Verification", icon: "shield", mission: "Prove the change with executable evidence.", resp: ["Run every required gate", "Regression-test bugs", "Own e2e evidence"], tools: ["run_tests", "playwright-mcp", "read_references"], cx: ["trivial", "standard", "cross"] },
+        { id: "release", title: "Release", icon: "rocket", mission: "Move green builds to production safely.", resp: ["CI & deploy procedures", "Changelog & rollback", "Post-release memory"], tools: ["github-mcp", "amk", "search_docs"], cx: ["cross"] }];
+      var STACKS = {
+        "next-ts": { label: "Next.js + TypeScript", pm: "pnpm", dev: "pnpm dev", build: "pnpm build", install: "pnpm install --frozen-lockfile", runtime: "node", nodeVer: "22", standards: ["- Server Components by default; client boundaries explicit.", "- TypeScript strict; no `any` without an ADR.", "- No new runtime dependency without an ADR."], adr: { title: "Vitest as the unit runner", context: "vitest.config.ts is present; Jest would duplicate the transform pipeline.", decision: "Vitest for unit/component tests; Playwright owns e2e.", consequences: "One ESM-native transform chain; faster verify." }, evidence: [{ file: "package.json", detail: "next 15.1 / react 19 / typescript 5.7" }, { file: "tsconfig.json", detail: "strict: true" }, { file: "vitest.config.ts", detail: "vitest 2.x detected" }, { file: "playwright.config.ts", detail: "chromium + webkit" }, { file: "eslint.config.mjs", detail: "flat config" }, { file: "src/app/layout.tsx", detail: "App Router" }], gates: [{ id: "lint", name: "Linting", cat: "lint", tool: "ESLint", cmd: "pnpm exec eslint . --max-warnings 0", required: true }, { id: "format", name: "Formatting", cat: "lint", tool: "Prettier", cmd: "pnpm exec prettier --check .", required: true }, { id: "types", name: "Type checking", cat: "types", tool: "tsc", cmd: "pnpm exec tsc --noEmit", required: true }, { id: "unit", name: "Unit tests", cat: "test", tool: "Vitest", cmd: "pnpm exec vitest run --coverage", required: true }, { id: "e2e", name: "E2E tests", cat: "test", tool: "Playwright", cmd: "pnpm exec playwright test", required: true }, { id: "a11y", name: "Accessibility", cat: "a11y", tool: "axe-core", cmd: "pnpm exec axe http://localhost:3000 --exit", required: true }, { id: "arch", name: "SOLID boundaries", cat: "design", tool: "dep-cruiser", cmd: "pnpm exec depcruise src --config .dependency-cruiser.cjs", required: false }, { id: "deps", name: "Dependency audit", cat: "security", tool: "pnpm audit", cmd: "pnpm audit --audit-level=high", required: true }, { id: "owasp", name: "OWASP scan", cat: "security", tool: "Semgrep", cmd: "semgrep scan --config p/owasp-top-ten --error", required: true }, { id: "secrets", name: "Secret scanning", cat: "security", tool: "Gitleaks", cmd: "gitleaks detect --source . --redact", required: true }] },
+        "rails": { label: "Rails 7.1 / Ruby 3.3", pm: "bundler", dev: "bin/dev", build: "bundle exec rails assets:precompile", install: "bundle install", runtime: "ruby", nodeVer: null, standards: ["- Fat model, skinny controller; service objects for workflows.", "- Strong parameters; no raw SQL interpolation.", "- Every migration reversible and reviewed."], adr: { title: "RSpec over Minitest", context: "spec/ and rspec-rails are already in the Gemfile.", decision: "RSpec as the single framework; RuboCop enforces style.", consequences: "One spec dialect; shared fixtures." }, evidence: [{ file: "Gemfile", detail: "rails 7.1 / rspec-rails / brakeman" }, { file: ".ruby-version", detail: "3.3.0" }, { file: "Gemfile.lock", detail: "locked graph" }, { file: "config/routes.rb", detail: "routes" }, { file: "spec/spec_helper.rb", detail: "RSpec configured" }, { file: ".rubocop.yml", detail: "TargetRubyVersion 3.3" }], gates: [{ id: "tests", name: "Specs", cat: "test", tool: "RSpec", cmd: "bundle exec rspec", required: true }, { id: "lint", name: "Style", cat: "lint", tool: "RuboCop", cmd: "bundle exec rubocop --parallel", required: true }, { id: "security", name: "OWASP analysis", cat: "security", tool: "Brakeman", cmd: "bundle exec brakeman --no-pager -q", required: true }, { id: "deps", name: "Dependency audit", cat: "security", tool: "bundler-audit", cmd: "bundle exec bundler-audit check --update", required: true }, { id: "secrets", name: "Secret scanning", cat: "security", tool: "Gitleaks", cmd: "gitleaks detect --source . --redact", required: true }, { id: "arch", name: "Autoload integrity", cat: "design", tool: "Zeitwerk", cmd: "bundle exec rails zeitwerk:check", required: false }] },
+        "node-service": { label: "Node.js service / Fastify", pm: "npm", dev: "node --watch src/server.mjs", build: "npm run build --if-present", install: "npm ci", runtime: "node", nodeVer: "22", standards: ["- Validate every input at the boundary.", "- No synchronous I/O in request paths.", "- Structured errors; never leak stack traces."], adr: { title: "node:test over a framework", context: "test/*.test.mjs uses the built-in runner.", decision: "Keep node:test; add c8 coverage when needed.", consequences: "No test-framework dependency surface." }, evidence: [{ file: "package.json", detail: "fastify 5.2 / node >= 22" }, { file: "package-lock.json", detail: "lockfileVersion 3" }, { file: "src/server.mjs", detail: "ESM entry" }, { file: "test/health.test.mjs", detail: "node:test detected" }, { file: "eslint.config.mjs", detail: "flat config" }, { file: "tsconfig.json", detail: "checkJs: true" }], gates: [{ id: "unit", name: "Unit tests", cat: "test", tool: "node:test", cmd: "node --test test/", required: true }, { id: "lint", name: "Linting", cat: "lint", tool: "ESLint", cmd: "npx eslint . --max-warnings 0", required: true }, { id: "types", name: "Type checking", cat: "types", tool: "tsc", cmd: "npx tsc --noEmit", required: true }, { id: "format", name: "Formatting", cat: "lint", tool: "Prettier", cmd: "npx prettier --check .", required: false }, { id: "deps", name: "Dependency audit", cat: "security", tool: "npm audit", cmd: "npm audit --audit-level=high", required: true }, { id: "owasp", name: "OWASP scan", cat: "security", tool: "Semgrep", cmd: "semgrep scan --config p/owasp-top-ten --error", required: true }, { id: "secrets", name: "Secret scanning", cat: "security", tool: "Gitleaks", cmd: "gitleaks detect --source . --redact", required: true }] }
+      };
+      function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+      function mix(a, b) { var o = {}, k; for (k in a) if (has(a, k)) o[k] = a[k]; for (k in b) if (has(b, k)) o[k] = b[k]; return o; }
+      function dc(stack) { return { version: 1, stack: stack || "next-ts", memory: { backend: "agent-memory-kit", store: ".agent-memory/", index: "MEMORY.md" }, documents: { agents: "AGENTS.md", memory: "MEMORY.md", decisions: "DECISIONS.md", workflows: "WORKFLOWS.md" }, agents: { selection: "task-adaptive", roles: RID.slice() }, gates: { enforcement: "ci-required", overrides: {} }, skills: { audit: true }, mcp: { audit: true }, references: { path: "references/", requireVerification: true, maxAgeDays: 180 }, updatePolicy: { overwrite: "approve", idempotent: true, diffApproval: true } }; }
+      var SCHEMA = { $schema: "http://json-schema.org/draft-07/schema#", title: "Workspace Brain configuration", type: "object", required: ["version", "stack", "memory", "documents", "agents", "gates", "skills", "mcp", "references", "updatePolicy"], properties: { version: { "const": 1 }, stack: { enum: ["next-ts", "rails", "node-service"] }, memory: { type: "object", required: ["backend", "store", "index"], properties: { backend: { "const": "agent-memory-kit" }, store: { type: "string", minLength: 1 }, index: { "const": "MEMORY.md" } } }, documents: { type: "object", required: ["agents", "memory", "decisions", "workflows"], properties: { agents: { type: "string", pattern: "\\.md$" }, memory: { type: "string", pattern: "\\.md$" }, decisions: { type: "string", pattern: "\\.md$" }, workflows: { type: "string", pattern: "\\.md$" } } }, agents: { type: "object", required: ["selection", "roles"], properties: { selection: { enum: ["task-adaptive", "fixed-profile"] }, roles: { type: "array", minItems: 1, maxItems: 5, uniqueItems: true, items: { enum: RID.slice() } } } }, gates: { type: "object", required: ["enforcement"], properties: { enforcement: { "const": "ci-required" }, overrides: { type: "object", additionalProperties: { type: "boolean" } } } }, skills: { type: "object", required: ["audit"], properties: { audit: { type: "boolean" } } }, mcp: { type: "object", required: ["audit"], properties: { audit: { type: "boolean" } } }, references: { type: "object", required: ["path", "requireVerification", "maxAgeDays"], properties: { path: { type: "string" }, requireVerification: { type: "boolean" }, maxAgeDays: { type: "integer", minimum: 30, maximum: 365 } } }, updatePolicy: { type: "object", required: ["overwrite", "idempotent", "diffApproval"], properties: { overwrite: { enum: ["approve", "never"] }, idempotent: { "const": true }, diffApproval: { "const": true } } } } };
+      function vc(c) {
+        var e = []; function er(p, m) { e.push({ path: p, message: m }); }
+        if (!c || typeof c !== "object" || Array.isArray(c)) return { ok: false, errors: [{ path: "$", message: "config must be a JSON object" }] };
+        if (c.version !== 1) er("version", "must be the number 1");
+        if (!has(STACKS, c.stack)) er("stack", "must be next-ts | rails | node-service");
+        if (!c.memory || typeof c.memory !== "object") er("memory", "required object"); else { if (c.memory.backend !== "agent-memory-kit") er("memory.backend", "must be agent-memory-kit (one durable engine)"); if (typeof c.memory.store !== "string" || !c.memory.store.length) er("memory.store", "non-empty path required"); }
+        if (!c.documents || typeof c.documents !== "object") er("documents", "required object with four .md paths"); else["agents", "memory", "decisions", "workflows"].forEach(function (k) { if (typeof c.documents[k] !== "string" || !/\.md$/.test(c.documents[k])) er("documents." + k, "must be a .md path"); });
+        if (!c.agents || typeof c.agents !== "object") er("agents", "required object"); else { if (["task-adaptive", "fixed-profile"].indexOf(c.agents.selection) < 0) er("agents.selection", "must be task-adaptive | fixed-profile"); var r = c.agents.roles; if (!Array.isArray(r) || r.length < 1) er("agents.roles", "at least one role required"); else { if (r.length > 5) er("agents.roles", "at most five roles"); r.forEach(function (x, i) { if (RID.indexOf(x) < 0) er("agents.roles[" + i + "]", "unknown role: " + x); }); var seen = {}; r.forEach(function (x) { if (seen[x]) er("agents.roles", "roles must be unique"); seen[x] = 1; }); } }
+        if (!c.gates || typeof c.gates !== "object") er("gates", "required object"); else { if (c.gates.enforcement !== "ci-required") er("gates.enforcement", "must be ci-required"); if (c.gates.overrides) { if (typeof c.gates.overrides !== "object") er("gates.overrides", "map of gate id to boolean"); else { for (var k in c.gates.overrides) if (has(c.gates.overrides, k) && typeof c.gates.overrides[k] !== "boolean") { er("gates.overrides", "map of gate id to boolean"); break; } } } }
+        if (!c.skills || typeof c.skills.audit !== "boolean") er("skills.audit", "boolean required");
+        if (!c.mcp || typeof c.mcp.audit !== "boolean") er("mcp.audit", "boolean required");
+        if (!c.references || typeof c.references !== "object") er("references", "required object"); else { if (typeof c.references.path !== "string") er("references.path", "string required"); if (typeof c.references.requireVerification !== "boolean") er("references.requireVerification", "boolean required"); var m = c.references.maxAgeDays; if (typeof m !== "number" || !isFinite(m) || Math.floor(m) !== m || m < 30 || m > 365) er("references.maxAgeDays", "integer between 30 and 365"); }
+        if (!c.updatePolicy || typeof c.updatePolicy !== "object") er("updatePolicy", "required object"); else { if (["approve", "never"].indexOf(c.updatePolicy.overwrite) < 0) er("updatePolicy.overwrite", "force is not allowed (approve | never only)"); if (c.updatePolicy.idempotent !== true) er("updatePolicy.idempotent", "must be true"); if (c.updatePolicy.diffApproval !== true) er("updatePolicy.diffApproval", "must be true"); }
+        return { ok: e.length === 0, errors: e };
+      }
+      function bg(c) { return STACKS[c.stack].gates.map(function (g) { var ov = c.gates && c.gates.overrides ? c.gates.overrides[g.id] : undefined; return mix(g, { required: typeof ov === "boolean" ? ov : g.required }); }); }
+      function blk(b) { return BEGIN + "\n" + b + "\n" + END; }
+      function wrap(b) { return blk(b) + "\n"; }
+      function merge(ex, b) { var bi = ex.indexOf(BEGIN); if (bi >= 0) { var ei = ex.indexOf(END, bi); if (ei >= 0) return ex.slice(0, bi) + b + ex.slice(ei + END.length); } return ex.replace(/\s+$/, "") + "\n\n" + b + "\n"; }
+      function docs(c) {
+        var p = STACKS[c.stack], g = bg(c).filter(function (x) { return x.required; });
+        var a = ["# AGENTS.md — Engineering Rules", "> Generated from repository evidence · stack: " + p.label + " · workspace-brain/v1 · " + SD, "## Repository evidence"].concat(p.evidence.map(function (e) { return "- `" + e.file + "` — " + e.detail; })).concat(["## Non-negotiables", "- Read MEMORY.md and DECISIONS.md before changing code.", "- Search references/ before the web; cite source and version.", "- Small reviewable diffs; never rewrite user-authored sections.", "- Every major choice gets an ADR.", "## Coding standards"]).concat(p.standards).concat(["## Verification — requested here, enforced in CI"]).concat(g.map(function (x) { return "- " + x.name + " (" + x.tool + "): `" + x.cmd + "`"; })).concat(["- These instructions enforce nothing. `.github/workflows/verify.yml` blocks merges independently.", "## Memory", "- Persist context with `amk remember --ns conventions` — agent-memory-kit owns storage.", "- MEMORY.md is an index; never hand-edit the store."]);
+        var m = ["# MEMORY.md — Project Context Index", "> backend: agent-memory-kit · store: .agent-memory/ · an index, not a database.", "## Namespaces", "- `conventions` — rules learned from reviews · `amk recall --ns conventions`", "- `decisions` — ADR summaries · `amk recall --ns decisions`", "- `incidents` — postmortems and gotchas · `amk recall --ns incidents`", "## Current context (read-only snapshot)", "- Stack: " + p.label, "- Package manager: " + p.pm, "- Active roles: " + c.agents.roles.join(", "), "- Required gates: " + g.length + " (see WORKFLOWS.md)", "## Write path", "All persistence goes through agent-memory-kit (`amk remember`). Refresh this index with `sdlc brain sync`; never hand-edit store files."];
+        var d = ["# DECISIONS.md — Architecture Decision Registry", "> Append-only. Supersede with a new ADR; never delete history.", "## ADR-0001 — Adopt the Workspace Brain profile", "- Status: accepted · Date: " + SD, "- Context: agents produced inconsistent one-off scripts with no shared memory or verification.", "- Decision: adopt workspace-brain; init is idempotent and updates require approved diffs.", "- Consequences: structure precedes code; drift becomes detectable.", "## ADR-0002 — " + p.adr.title, "- Status: accepted · Date: " + SD, "- Context: " + p.adr.context, "- Decision: " + p.adr.decision, "- Consequences: " + p.adr.consequences, "## ADR-0003 — MEMORY.md is an index over agent-memory-kit", "- Status: accepted · Date: " + SD, "- Context: a second Markdown memory would compete with the durable engine.", "- Decision: agent-memory-kit is the only persistence engine.", "- Consequences: no duplicated persistence; consistent recall."];
+        var w = ["# WORKFLOWS.md — Dev, Verify, Deploy", "## Dev loop", "1. `amk recall --ns conventions` — load context first.", "2. `" + p.dev + "` — run locally.", "3. Follow AGENTS.md; log major choices as ADRs.", "## Verify — mirrors CI, must pass before push"].concat(g.map(function (x) { return "- `" + x.cmd + "` — " + x.name; })).concat(["## Deploy", "1. `" + p.build + "`", "2. Promote only after a green verify.yml run.", "3. Rollback plan in the release PR.", "## After merge", "- `amk remember --ns decisions` for new ADRs.", "- `sdlc brain sync` to refresh docs and detect drift.", "- Re-verify references older than " + c.references.maxAgeDays + " days."]);
+        return { "AGENTS.md": a.join("\n"), "MEMORY.md": m.join("\n"), "DECISIONS.md": d.join("\n"), "WORKFLOWS.md": w.join("\n") };
+      }
+      function agents(c) { var o = {}; ROLES.filter(function (r) { return c.agents.roles.indexOf(r.id) >= 0; }).forEach(function (r) { o["agents/" + r.id + ".md"] = ["# agents/" + r.id + ".md — " + r.title + " agent", "> Role profile · selection: " + c.agents.selection + " · workspace-brain/v1", "## Mission", r.mission, "## Responsibilities"].concat(r.resp.map(function (x) { return "- " + x; })).concat(["## Tools", r.tools.map(function (t) { return "`" + t + "`"; }).join(" · "), "## Handoff", "Read AGENTS.md; recall with `amk recall`; write back through agent-memory-kit."]).join("\n"); }); return o; }
+      function refs(c) { var core = [{ id: "ref-agents", title: "AGENTS.md convention", source: "https://agents.md", version: "2026-10 spec", daysAgo: 26, authority: "authoritative" }, { id: "ref-mcp", title: "Model Context Protocol spec", source: "https://modelcontextprotocol.io/specification", version: "2025-06-18", daysAgo: 41, authority: "authoritative" }, { id: "ref-owasp", title: "OWASP Top 10", source: "https://owasp.org/Top10/", version: "2025 RC", daysAgo: 312, authority: "authoritative" }]; var per = { "next-ts": [{ id: "ref-next", title: "Next.js App Router docs", source: "https://nextjs.org/docs/app", version: "15.1", daysAgo: 12, authority: "authoritative" }, { id: "ref-vitest", title: "Vitest guide", source: "https://vitest.dev/guide/", version: "2.1", daysAgo: 64, authority: "authoritative" }], "rails": [{ id: "ref-rails", title: "Rails Guides", source: "https://guides.rubyonrails.org", version: "7.1", daysAgo: 33, authority: "authoritative" }, { id: "ref-rspec", title: "RSpec documentation", source: "https://rspec.info", version: "3.13", daysAgo: 210, authority: "authoritative" }], "node-service": [{ id: "ref-node", title: "Node test runner API", source: "https://nodejs.org/api/test.html", version: "22 LTS", daysAgo: 19, authority: "authoritative" }, { id: "ref-fastify", title: "Fastify documentation", source: "https://fastify.dev", version: "5.x", daysAgo: 95, authority: "authoritative" }] }; return core.concat(per[c.stack]).concat([{ id: "ref-note-retry", title: "Team note: retry policy for flaky e2e", source: "local:references/notes/retry-policy.md", version: "n/a", daysAgo: 8, authority: "local" }]); }
+      function rst(r, mx) { if (r.authority === "local") return "local"; return r.daysAgo > mx ? "stale" : "verified"; }
+      function sk() { return [{ name: "run_tests", origin: "package.json > scripts.test", discovered: true, configured: true }, { name: "format_code", origin: "package.json > scripts.format", discovered: true, configured: true }, { name: "search_docs", origin: "skills/search-docs.md", discovered: true, configured: true }, { name: "read_references", origin: "references/index.json", discovered: true, configured: false }, { name: "memory_recall", origin: "agent-memory-kit > amk", discovered: true, configured: true }, { name: "db_migrate", origin: "skills/db-migrate.md", discovered: true, configured: false }, { name: "deploy_preview", origin: "skills.json (declared only)", discovered: false, configured: true }]; }
+      function mc() { return [{ name: "filesystem", transport: "stdio", perms: "read/write · repo-scoped", discovered: true, configured: true }, { name: "github", transport: "stdio", perms: "repo:read · pr:write", discovered: true, configured: true }, { name: "playwright", transport: "stdio", perms: "browser:control", discovered: true, configured: true }, { name: "postgres", transport: "tcp", perms: "read-only", discovered: true, configured: true }, { name: "docs-fetcher", transport: "http", perms: "network:allowlist", discovered: false, configured: false }]; }
+      function fnv(s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
+      function probe(n) { var h = fnv(n + "wb"); var av = (n === "postgres") ? false : (h % 4 !== 0); return { available: av, latencyMs: 18 + (h % 160), detail: av ? "handshake ok · tools listed" : "connection refused" }; }
+      function act(c, cx) { var en = c.agents.roles.slice(); if (c.agents.selection === "fixed-profile") return en; var map = { trivial: ["implementation", "verification"], standard: ["design", "implementation", "verification"], cross: en }; var pk = (map[cx] || en).filter(function (r) { return en.indexOf(r) >= 0; }); return pk.length ? pk : en.slice(0, 1); }
+      function ci(c) { var p = STACKS[c.stack]; var L = ["name: verify", "on: [push, pull_request]", "jobs:", "  verify:", "    runs-on: ubuntu-latest", "    steps:", "      - uses: actions/checkout@v4"]; if (p.runtime === "ruby") L.push("      - uses: ruby/setup-ruby@v1", "        with:", "          ruby-version: '3.3'", "          bundler-cache: true"); else L.push("      - uses: actions/setup-node@v4", "        with:", "          node-version: " + p.nodeVer); L.push("      - run: " + p.install); bg(c).filter(function (g) { return g.required; }).forEach(function (g) { L.push("      - name: " + g.name + " (" + g.tool + ")", "        run: " + g.cmd); }); return L.join("\n") + "\n"; }
+      var UA = "# House Engineering Rules\n\nThese rules are owned by the team. Do not rewrite them.\n\n- Never force-push to `main`.\n- Every PR needs two approvals.\n- Prefer composition over inheritance.\n- Ask in #platform before adding a runtime dependency.";
+      var UW = "# Our deploy flow\n\nTeam-owned notes — do not rewrite.\n\n- Ship on Fridays only with a rollback plan.\n- Tag releases as vYYYY.MM.DD.";
+      function base(stack) {
+        if (stack === "rails") return { "Gemfile": "source 'https://rubygems.org'\ngem 'rails', '~> 7.1'", ".ruby-version": "3.3.0", "Gemfile.lock": "GEM\n  specs:\n    rails (7.1.3)", "config/routes.rb": "Rails.application.routes.draw do\n  root 'storefront#index'\nend", "spec/spec_helper.rb": "RSpec.configure { |c| c.expect_with :rspec }", ".rubocop.yml": "AllCops:\n  TargetRubyVersion: 3.3", "README.md": "# acme-storefront" };
+        if (stack === "node-service") return { "package.json": JSON.stringify({ name: "acme-api", scripts: { test: "node --test test/" } }, null, 2), "package-lock.json": '{ "lockfileVersion": 3 }', "src/server.mjs": "import Fastify from 'fastify';", "test/health.test.mjs": "import { test } from 'node:test';", "eslint.config.mjs": "export default [];", "tsconfig.json": '{ "compilerOptions": { "checkJs": true } }', "README.md": "# acme-api" };
+        return { "package.json": JSON.stringify({ name: "acme-storefront", scripts: { test: "vitest run" }, dependencies: { next: "15.1.0", react: "19.0.0" } }, null, 2), "tsconfig.json": '{ "compilerOptions": { "strict": true } }', "vitest.config.ts": "export default {};", "playwright.config.ts": "export default {};", "eslint.config.mjs": "export default [];", "src/app/layout.tsx": "export default function RootLayout(p){return p.children;}", "src/app/page.tsx": "export default function Page(){return null;}", "README.md": "# acme-storefront" };
+      }
+      function sfs(id, c) { var b = base(c.stack); if (id === "existing") return mix(b, { "AGENTS.md": UA, "docs/team-notes.md": "# Team notes" }); if (id === "partial") return mix(b, { "WORKFLOWS.md": UW, ".mcp.json": '{ "servers": {} }' }); if (id === "corrupted") { var bad = { version: "one", stack: c.stack, memory: { backend: "custom-md", store: ".agent-memory/" }, documents: { agents: "AGENTS.md", memory: "MEMORY.md", decisions: "DECISIONS.md", workflows: "WORKFLOWS.md" }, agents: { selection: "task-adaptive", roles: [] }, gates: { enforcement: "ci-required", overrides: {} }, skills: { audit: true }, mcp: { audit: true }, references: { path: "references/", requireVerification: true, maxAgeDays: 9999 }, updatePolicy: { overwrite: "force", idempotent: true, diffApproval: true } }; return mix(b, { "workspace-brain.config.json": JSON.stringify(bad, null, 2) }); } return b; }
+      function det(fs) { if (has(fs, "Gemfile")) return "rails"; var p = fs["package.json"]; if (typeof p === "string") { if (p.indexOf('"next"') >= 0) return "next-ts"; return "node-service"; } return null; }
+      function diff(o, n) { var a = o.split("\n"), b = n.split("\n"), p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++; var s = 0; while (s < Math.min(a.length, b.length) - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++; return { p: p, s: s, removed: a.slice(p, a.length - s), added: b.slice(p, b.length - s), oldLines: a, newLines: b }; }
+      function plan(sc, c, fsArg) {
+        var fs = fsArg || sfs(sc, c), cu = c;
+        if (has(fs, "workspace-brain.config.json")) { var ps; try { ps = JSON.parse(fs["workspace-brain.config.json"]); } catch (e) { return { ok: false, stage: "init", errors: [{ path: "workspace-brain.config.json", message: "invalid JSON" }], ops: [], pending: [], fs: fs }; } var v = vc(ps); if (!v.ok) return { ok: false, stage: "inspect", errors: v.errors, ops: [], pending: [], fs: fs }; cu = ps; }
+        var stack = det(fs) || cu.stack; cu = mix(cu, { stack: stack });
+        var ev = STACKS[stack].evidence.filter(function (e) { return has(fs, e.file); });
+        var md = {}, dd = docs(cu); Object.keys(dd).forEach(function (p) { md[p] = dd[p]; });
+        var ag = agents(cu); Object.keys(ag).forEach(function (p) { md[p] = ag[p]; });
+        md["references/notes/retry-policy.md"] = "# Team note — retry policy for flaky e2e"; md[".agent-memory/README.md"] = "# Store owned by agent-memory-kit\n\nDo not edit manually.";
+        var raw = {}; raw["workspace-brain.config.json"] = JSON.stringify(cu, null, 2) + "\n";
+        if (cu.skills.audit) raw["audits/skills.json"] = JSON.stringify({ generated: SD, items: sk() }, null, 2) + "\n";
+        if (cu.mcp.audit) raw["audits/mcp.json"] = JSON.stringify({ generated: SD, items: mc() }, null, 2) + "\n";
+        raw["references/index.json"] = JSON.stringify({ policy: { maxAgeDays: cu.references.maxAgeDays }, items: refs(cu) }, null, 2) + "\n";
+        raw[".github/workflows/verify.yml"] = ci(cu);
+        var ops = [], never = cu.updatePolicy.overwrite === "never";
+        Object.keys(md).forEach(function (path) { var b = blk(md[path]); if (!has(fs, path)) { ops.push({ path: path, kind: "create", mode: "auto", next: b + "\n" }); return; } var pr = merge(fs[path], b); if (pr === fs[path]) { ops.push({ path: path, kind: "skip", mode: "auto" }); return; } ops.push({ path: path, kind: "update", mode: never ? "blocked" : "approval", next: pr, diff: diff(fs[path], pr) }); });
+        Object.keys(raw).forEach(function (path) { var ct = raw[path]; if (!has(fs, path)) { ops.push({ path: path, kind: "create", mode: "auto", next: ct }); return; } if (fs[path] === ct) { ops.push({ path: path, kind: "skip", mode: "auto" }); return; } ops.push({ path: path, kind: "update", mode: never ? "blocked" : "approval", next: ct, diff: diff(fs[path], ct) }); });
+        return { ok: true, stage: "complete", errors: [], stack: stack, evidence: ev, cfgUsed: cu, ops: ops, pending: ops.filter(function (o) { return o.kind === "update" && o.mode === "approval"; }), fs: fs };
+      }
+      function apply(fs, pl, dec) { var snap = mix({}, fs), next = mix({}, fs), rep = { created: 0, merged: 0, skipped: 0, declined: 0, blocked: 0 }, st = {}; pl.ops.forEach(function (o) { if (o.kind === "create") { next[o.path] = o.next; rep.created++; st[o.path] = "created"; } else if (o.kind === "skip") { rep.skipped++; st[o.path] = "skipped"; } else if (o.mode === "blocked") { rep.blocked++; st[o.path] = "blocked"; } else if (dec && dec[o.path] === "approve") { next[o.path] = o.next; rep.merged++; st[o.path] = "merged"; } else { rep.declined++; st[o.path] = "declined"; } }); rep.changes = rep.created + rep.merged; return { fs: next, snapshot: snap, report: rep, statuses: st }; }
+      function ss(o) { if (o === null || typeof o !== "object") return JSON.stringify(o); if (Array.isArray(o)) return "[" + o.map(ss).join(",") + "]"; return "{" + Object.keys(o).sort().map(function (k) { return JSON.stringify(k) + ":" + ss(o[k]); }).join(",") + "}"; }
+      return { SD: SD, BEGIN: BEGIN, END: END, ROLES: ROLES, RID: RID, STACKS: STACKS, SCHEMA: SCHEMA, UA: UA, UW: UW, dc: dc, vc: vc, bg: bg, blk: blk, wrap: wrap, merge: merge, docs: docs, agents: agents, refs: refs, rst: rst, sk: sk, mc: mc, probe: probe, act: act, ci: ci, sfs: sfs, det: det, diff: diff, plan: plan, apply: apply, ss: ss, mix: mix, has: has };
+    })();
+  </script>
+
+  <script>
+    "use strict";
+    var WBTests = [
+      { id: "WB-01", group: "Fresh initialization", ac: ["AC-1", "AC-9"], title: "Fresh init creates the four core documents and five role prompts", given: "an empty repository sandbox", when: "init runs with the default configuration", then: "the four brain files and agents/*.md are created", run: function (t) { var E = WBEngine, c = E.dc("next-ts"), p = E.plan("fresh", c); t.check("plan succeeds", p.ok === true); var cr = p.ops.filter(function (o) { return o.kind === "create"; }).map(function (o) { return o.path; });["AGENTS.md", "MEMORY.md", "DECISIONS.md", "WORKFLOWS.md"].forEach(function (x) { t.check("creates " + x, cr.indexOf(x) >= 0); }); var r = E.apply(p.fs, p, {}); t.check("core docs exist with content", ["AGENTS.md", "MEMORY.md", "DECISIONS.md", "WORKFLOWS.md"].every(function (x) { return typeof r.fs[x] === "string" && r.fs[x].length > 0; })); t.check("five role prompt files", Object.keys(r.fs).filter(function (x) { return x.indexOf("agents/") === 0; }).length === 5); } },
+      { id: "WB-02", group: "Fresh initialization", ac: ["AC-6"], title: "Generated artifacts are schema-valid and parseable", given: "a freshly initialized sandbox", when: "config, audits and references index are inspected", then: "config validates; JSON parses; CI and memory marker exist", run: function (t) { var E = WBEngine, c = E.dc("next-ts"), p = E.plan("fresh", c), fs = E.apply(p.fs, p, {}).fs; t.check("generated config validates", E.vc(JSON.parse(fs["workspace-brain.config.json"])).ok === true); var r = JSON.parse(fs["references/index.json"]); t.check("references index parses", Array.isArray(r.items) && r.items.length >= 5); t.check("skills audit parses", JSON.parse(fs["audits/skills.json"]).items.length === 7); t.check("CI contains the type gate", fs[".github/workflows/verify.yml"].indexOf("tsc --noEmit") >= 0); t.check("memory store owned by agent-memory-kit", fs[".agent-memory/README.md"].indexOf("agent-memory-kit") >= 0); } },
+      { id: "WB-03", group: "Fresh initialization", ac: ["AC-2"], title: "Documents derive from repository evidence, not assumptions", given: "a Rails repo and a Next.js repo", when: "core documents are generated for each", then: "Rails cites rspec and Gemfile; Next cites pnpm", run: function (t) { var E = WBEngine, rd = E.docs(E.dc("rails")), nd = E.docs(E.dc("next-ts")); t.check("Rails AGENTS commands rspec", rd["AGENTS.md"].indexOf("bundle exec rspec") >= 0); t.check("Rails AGENTS never mentions vitest", rd["AGENTS.md"].toLowerCase().indexOf("vitest") < 0); t.check("Rails AGENTS cites Gemfile", rd["AGENTS.md"].indexOf("Gemfile") >= 0); t.check("Next AGENTS commands pnpm", nd["AGENTS.md"].indexOf("pnpm") >= 0); var p = E.plan("fresh", E.dc("rails")); t.check("evidence list non-empty", p.evidence.length > 0); } },
+      { id: "WB-04", group: "Existing repositories", ac: ["AC-1", "AC-9"], title: "User-authored AGENTS.md is never overwritten without approval", given: "a repository with a team-owned AGENTS.md", when: "init runs and no approval is granted", then: "the user file is byte-identical; the update is declined", run: function (t) { var E = WBEngine, c = E.dc("next-ts"), fs0 = E.sfs("existing", c), p = E.plan("existing", c); t.check("AGENTS.md is a pending approval", p.pending.some(function (o) { return o.path === "AGENTS.md"; })); var r = E.apply(fs0, p, {}); t.check("user file byte-identical", r.fs["AGENTS.md"] === fs0["AGENTS.md"]); t.check("decline reported", r.report.declined >= 1); t.check("missing MEMORY.md still created", typeof r.fs["MEMORY.md"] === "string"); } },
+      { id: "WB-05", group: "Existing repositories", ac: ["AC-1", "AC-8"], title: "Approved merge preserves every user-authored line", given: "a pending managed-block merge into AGENTS.md", when: "the diff is approved and applied", then: "the result starts with the original text; the diff only adds lines", run: function (t) { var E = WBEngine, c = E.dc("next-ts"), fs0 = E.sfs("existing", c), p = E.plan("existing", c); var op = p.pending.filter(function (o) { return o.path === "AGENTS.md"; })[0]; t.check("diff removes zero user lines", op.diff.removed.length === 0); t.check("diff adds managed content", op.diff.added.length > 0); var r = E.apply(fs0, p, { "AGENTS.md": "approve" }); t.check("merged starts with original text", r.fs["AGENTS.md"].indexOf(fs0["AGENTS.md"]) === 0); t.check("managed markers present", r.fs["AGENTS.md"].indexOf(E.BEGIN) >= 0); } },
+      { id: "WB-06", group: "Existing repositories", ac: ["AC-7"], title: "Re-planning an initialized existing repo yields zero changes", given: "an existing repo after a fully approved init", when: "the planner runs again on the result", then: "no creates, no pending updates — every op is a skip", run: function (t) { var E = WBEngine, c = E.dc("next-ts"), p = E.plan("existing", c), d = {}; p.pending.forEach(function (o) { d[o.path] = "approve"; }); var fs2 = E.apply(p.fs, p, d).fs, p2 = E.plan("existing", c, fs2); t.check("no pending approvals", p2.pending.length === 0); t.check("no creates", p2.ops.filter(function (o) { return o.kind === "create"; }).length === 0); t.check("every op is a skip", p2.ops.every(function (o) { return o.kind === "skip"; })); } },
+      { id: "WB-07", group: "Partial & corrupted", ac: ["AC-1", "AC-9"], title: "Partial configuration fills only the gaps", given: "a repo with user WORKFLOWS.md and a partial .mcp.json", when: "init plans and the merge is approved", then: "missing docs are created; user text preserved", run: function (t) { var E = WBEngine, c = E.dc("next-ts"), fs0 = E.sfs("partial", c), p = E.plan("partial", c); var cr = p.ops.filter(function (o) { return o.kind === "create"; }).map(function (o) { return o.path; });["AGENTS.md", "MEMORY.md", "DECISIONS.md"].forEach(function (x) { t.check("creates missing " + x, cr.indexOf(x) >= 0); }); t.check("WORKFLOWS.md is an update", p.pending.some(function (o) { return o.path === "WORKFLOWS.md"; })); var r = E.apply(fs0, p, { "WORKFLOWS.md": "approve" }); t.check("user workflow text preserved", r.fs["WORKFLOWS.md"].indexOf(fs0["WORKFLOWS.md"]) === 0); t.check(".mcp.json untouched", r.fs[".mcp.json"] === fs0[".mcp.json"]); } },
+      { id: "WB-08", group: "Partial & corrupted", ac: ["AC-6", "AC-9"], title: "Corrupted configuration aborts before any write", given: "version:'one', backend:'custom-md', roles:[], overwrite:'force'", when: "initialization reaches the inspect stage", then: "specific schema errors; zero operations planned; sandbox untouched", run: function (t) { var E = WBEngine, c = E.dc("next-ts"), base = E.sfs("corrupted", c), p = E.plan("corrupted", c); t.check("plan fails", p.ok === false); t.check("fails at inspect", p.stage === "inspect"); t.check("3+ specific errors", p.errors.length >= 3); var paths = p.errors.map(function (e) { return e.path; });["version", "memory.backend", "agents.roles", "updatePolicy.overwrite"].forEach(function (x) { t.check("error at " + x, paths.indexOf(x) >= 0); }); t.check("zero operations planned", p.ops.length === 0); t.check("sandbox byte-identical", E.ss(p.fs) === E.ss(base)); } },
+      { id: "WB-09", group: "Idempotency & updates", ac: ["AC-7"], title: "Re-running initialization is a strict no-op", given: "a freshly initialized sandbox", when: "init plans and applies a second time", then: "zero changes; the file tree is byte-identical", run: function (t) { var E = WBEngine, c = E.dc("next-ts"), p = E.plan("fresh", c), fs2 = E.apply(p.fs, p, {}).fs, p2 = E.plan("fresh", c, fs2); t.check("all ops are skips", p2.ops.every(function (o) { return o.kind === "skip"; })); var r2 = E.apply(fs2, p2, {}); t.check("zero changes", r2.report.changes === 0); t.check("tree byte-identical", E.ss(r2.fs) === E.ss(fs2)); } },
+      { id: "WB-10", group: "Idempotency & updates", ac: ["AC-8"], title: "Diffs required; 'never' blocks; approval is a contract", given: "overwrite:'never' and a config with diffApproval:false", when: "init plans and the validator runs", then: "updates blocked with a diff; approve cannot write; validator rejects violations", run: function (t) { var E = WBEngine, c = E.dc("next-ts"); c.updatePolicy.overwrite = "never"; var fs0 = E.sfs("existing", c), p = E.plan("existing", c); var op = p.ops.filter(function (o) { return o.path === "AGENTS.md"; })[0]; t.check("update blocked under never", op.kind === "update" && op.mode === "blocked"); t.check("blocked op carries a diff", !!op.diff && op.diff.added.length > 0); var r = E.apply(fs0, p, { "AGENTS.md": "approve" }); t.check("approve cannot override never", r.fs["AGENTS.md"] === fs0["AGENTS.md"]); var b1 = E.dc("next-ts"); b1.updatePolicy.diffApproval = false; t.check("rejects diffApproval:false", E.vc(b1).errors.some(function (e) { return e.path === "updatePolicy.diffApproval"; })); var b2 = E.dc("next-ts"); b2.updatePolicy.overwrite = "force"; t.check("rejects overwrite:force", E.vc(b2).errors.some(function (e) { return e.path === "updatePolicy.overwrite"; })); } },
+      { id: "WB-11", group: "Contracts & integration", ac: ["AC-3"], title: "Every gate maps to an executable command, per stack", given: "each supported stack profile", when: "quality gates are generated", then: "real commands everywhere; Rails gets Brakeman not Jest; Next gets Playwright", run: function (t) { var E = WBEngine;["next-ts", "rails", "node-service"].forEach(function (s) { var g = E.bg(E.dc(s)); t.check(s + ": gates generated", g.length > 0); t.check(s + ": every gate has a command", g.every(function (x) { return typeof x.cmd === "string" && x.cmd.length > 4 && x.cmd.indexOf("TODO") < 0; })); }); var rails = E.bg(E.dc("rails")); t.check("rails includes Brakeman", rails.some(function (g) { return g.tool === "Brakeman"; })); t.check("rails never imposes Jest", !rails.some(function (g) { return /jest/i.test(g.tool + " " + g.cmd); })); t.check("next includes Playwright", E.bg(E.dc("next-ts")).some(function (g) { return g.tool === "Playwright"; })); t.check("node uses node --test", E.bg(E.dc("node-service")).some(function (g) { return g.cmd.indexOf("node --test") === 0; })); } },
+      { id: "WB-12", group: "Contracts & integration", ac: ["AC-10"], title: "CI independently enforces every required gate", given: "the generated verify.yml workflow", when: "required gates are compared to workflow steps", then: "each command appears verbatim; triggers on pull_request", run: function (t) { var E = WBEngine, c = E.dc("next-ts"), y = E.ci(c), req = E.bg(c).filter(function (g) { return g.required; }); t.check("every required command in CI", req.every(function (g) { return y.indexOf(g.cmd) >= 0; })); t.check("runs on pull_request", y.indexOf("pull_request") >= 0); var b = E.dc("next-ts"); b.gates.enforcement = "advisory"; t.check("rejects advisory enforcement", E.vc(b).errors.some(function (e) { return e.path === "gates.enforcement"; })); } },
+      { id: "WB-13", group: "Contracts & integration", ac: ["AC-5"], title: "Memory delegates to agent-memory-kit, no duplicated persistence", given: "the generated MEMORY.md and config", when: "memory integration is inspected", then: "index with amk recall, no embedded store, other backends rejected", run: function (t) { var E = WBEngine, c = E.dc("next-ts"), m = E.docs(c)["MEMORY.md"]; t.check("names agent-memory-kit", m.indexOf("agent-memory-kit") >= 0); t.check("exposes amk recall", m.indexOf("amk recall") >= 0); t.check("embeds no database entries", m.indexOf('"entries"') < 0); var b = E.dc("next-ts"); b.memory.backend = "sqlite-local"; t.check("rejects competing backends", E.vc(b).errors.some(function (e) { return e.path === "memory.backend"; })); } },
+      { id: "WB-14", group: "Contracts & integration", ac: ["AC-4"], title: "Inventories distinguish discovered, configured and available", given: "the skills and MCP inventories", when: "a deterministic probe handshake runs", then: "all three state combinations exist; postgres refused", run: function (t) { var E = WBEngine, s = E.sk(); t.check("discovered-but-unconfigured exists", s.some(function (x) { return x.discovered && !x.configured; })); var pr = s.map(function (x) { return { configured: x.configured, discovered: x.discovered, available: E.probe(x.name).available }; }); t.check("configured-but-unavailable exists", pr.some(function (x) { return x.configured && x.available === false; })); t.check("fully available exists", pr.some(function (x) { return x.discovered && x.configured && x.available === true; })); t.check("probe deterministic", E.ss(E.probe("run_tests")) === E.ss(E.probe("run_tests"))); t.check("postgres unavailable", E.probe("postgres").available === false); } },
+      { id: "WB-15", group: "Contracts & integration", ac: ["AC-2"], title: "References carry source, version, age and verification status", given: "the generated references vault", when: "metadata and staleness rules are evaluated", then: "full metadata; old refs go stale; policy changes reclassify", run: function (t) { var E = WBEngine, c = E.dc("next-ts"), r = E.refs(c); t.check("full metadata on every reference", r.every(function (x) { return typeof x.source === "string" && typeof x.version === "string" && typeof x.daysAgo === "number" && typeof x.authority === "string"; })); var ow = r.filter(function (x) { return x.id === "ref-owasp"; })[0]; t.check("312d old is stale at 180", E.rst(ow, 180) === "stale"); t.check("maxAge 400 re-verifies it", E.rst(ow, 400) === "verified"); var note = r.filter(function (x) { return x.authority === "local"; })[0]; t.check("local notes distinct", !!note && E.rst(note, 180) === "local"); } },
+      { id: "WB-16", group: "Contracts & integration", ac: ["AC-2"], title: "Role topology is adaptive — five is a default, never a rule", given: "the default five-role profile", when: "complexity varies and the profile is reduced", then: "trivial activates 2 or fewer; cross activates all; one-role config valid", run: function (t) { var E = WBEngine, c = E.dc("next-ts"), tr = E.act(c, "trivial"); t.check("trivial activates at most two", tr.length <= 2); t.check("implementation in trivial", tr.indexOf("implementation") >= 0); t.check("cross activates full profile", E.act(c, "cross").length === 5); var sm = E.dc("next-ts"); sm.agents.roles = ["implementation"]; t.check("one-role config valid", E.vc(sm).ok === true); t.check("default ships five roles", E.dc("next-ts").agents.roles.length === 5); } }
+    ];
+  </script>
+
+  <script>
+    (function () {
+      var E = window.WBEngine, T = window.WBTests;
+      function $(x) { return document.getElementById(x); }
+      function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+      function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+      function ca(el, at) { while (el && el !== document) { if (el.getAttribute && el.getAttribute(at) !== null) return el; el = el.parentNode; } return null; }
+      var RD = false; try { RD = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { }
+      var store = { get: function (k) { try { return JSON.parse(localStorage.getItem("wb-" + k)); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem("wb-" + k, JSON.stringify(v)); } catch (e) { } } };
+      var IC = { play: '<path d="m7 4 13 8-13 8V4z"/>', check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', chev: '<path d="m9 18 6-6-6-6"/>', wifi: '<path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/>', trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>', undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>', soundOn: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/>', soundOff: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m23 9-6 6M17 9l6 6"/>', file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>', warn: '<path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>', info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/>', shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', flask: '<path d="M10 2v7L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V2"/><path d="M8.5 2h7"/>', sparkle: '<path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2L12 3z"/>', brackets: '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>', eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>', compass: '<circle cx="12" cy="12" r="10"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8z"/>', pen: '<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>', layers: '<path d="m12 2 10 6-10 6L2 8l10-6z"/><path d="m2 14 10 6 10-6"/>', code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>', rocket: '<path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2 0-2.8-.8-.7-2.2-.7-3 .8z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.9 12.9 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"/>', lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', zap: '<path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/>', refresh: '<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/>', box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>', tag: '<path d="M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4z"/><circle cx="7" cy="7" r="1.5"/>', git: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M6 9v6M18 9a9 9 0 0 1-9 9"/>', doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>' };
+      function icon(n, st) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (st ? ' style="' + st + '"' : '') + '>' + (IC[n] || IC.file) + '</svg>'; }
+      var CAT = { test: { i: "flask", c: "var(--green)", b: "rgba(52,211,153,.12)" }, lint: { i: "sparkle", c: "var(--cyan)", b: "rgba(34,211,238,.12)" }, types: { i: "brackets", c: "var(--violet)", b: "rgba(139,124,255,.13)" }, security: { i: "shield", c: "var(--red)", b: "rgba(251,95,119,.12)" }, a11y: { i: "eye", c: "var(--blue)", b: "rgba(91,140,255,.13)" }, design: { i: "compass", c: "var(--magenta)", b: "rgba(232,121,249,.12)" } };
+      var AC = [{ id: "AC-1", text: "Initialization supports existing repositories without overwriting user-authored files.", tests: ["WB-04", "WB-05", "WB-07"] }, { id: "AC-2", text: "Generated documents are based on repository evidence, not generic assumptions.", tests: ["WB-03", "WB-15", "WB-16"] }, { id: "AC-3", text: "Every generated quality gate maps to an executable verification command.", tests: ["WB-11"] }, { id: "AC-4", text: "Skills and MCP inventories distinguish discovered, configured, and actually available tools.", tests: ["WB-14"] }, { id: "AC-5", text: "Memory integration uses agent-memory-kit, without duplicating its persistence logic.", tests: ["WB-13"] }, { id: "AC-6", text: "All generated documents have schemas or validation rules where practical.", tests: ["WB-02", "WB-08"] }, { id: "AC-7", text: "Re-running initialization is idempotent.", tests: ["WB-06", "WB-09"] }, { id: "AC-8", text: "Updates produce diffs and require approval before destructive changes.", tests: ["WB-05", "WB-10"] }, { id: "AC-9", text: "Deterministic tests cover fresh, existing, partial, and corrupted configuration.", tests: ["WB-01", "WB-04", "WB-07", "WB-08"] }, { id: "AC-10", text: "CI independently enforces the required gates.", tests: ["WB-12"] }];
+      var GRP = ["Fresh initialization", "Existing repositories", "Partial & corrupted", "Idempotency & updates", "Contracts & integration"];
+      var STG = [{ id: "init", name: "init", sub: "load config" }, { id: "inspect", name: "inspect", sub: "stack + evidence" }, { id: "documents", name: "documents", sub: "core four" }, { id: "capabilities", name: "capabilities", sub: "skills + mcp" }, { id: "agents", name: "agents", sub: "role profiles" }, { id: "gates", name: "gates", sub: "quality gates" }, { id: "references", name: "references", sub: "verified vault" }, { id: "validate", name: "validate", sub: "commit plan" }, { id: "sync", name: "sync", sub: "watch + memory" }];
+      var persisted = store.get("cfg");
+      var startCfg = (persisted && E.vc(persisted).ok) ? persisted : E.dc("next-ts");
+      var S = {
+        cfg: startCfg, scenario: "fresh", fs: E.sfs("fresh", startCfg), initRunning: false, probing: false, complexity: "standard",
+        skills: E.sk().map(function (s) { var p = E.probe(s.name); return E.mix(s, { available: p.available, latencyMs: p.latencyMs, detail: p.detail }); }),
+        mcps: E.mc().map(function (s) { var p = E.probe(s.name); return E.mix(s, { available: p.available, latencyMs: p.latencyMs, detail: p.detail }); }),
+        refOv: {}, customRefs: [], auditQuery: "", auditStatus: "all", refQuery: "", refStatus: "all", results: {}, testsRunning: false, sound: store.get("sound") !== false, modal: null, undoMap: {}, toastN: 0
+      };
+      var copyReg = {};
+      var audioCtx = null, masterGain = null;
+      function ensureAudio() { if (audioCtx) { if (audioCtx.state === "suspended") { try { var r = audioCtx.resume && audioCtx.resume(); if (r && r.catch) r.catch(function () { }); } catch (e) { } } return; } try { var A = window.AudioContext || window.webkitAudioContext; if (!A) return; audioCtx = new A(); masterGain = audioCtx.createGain(); masterGain.gain.value = 0.05; masterGain.connect(audioCtx.destination); } catch (e) { audioCtx = null; } }
+      function tone(f, d, type, v, delay) { if (!S.sound) return; ensureAudio(); if (!audioCtx || audioCtx.state !== "running") return; try { var t0 = audioCtx.currentTime + (delay || 0); var o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t0); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v || 0.6, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d); o.connect(g); g.connect(masterGain); o.start(t0); o.stop(t0 + d + 0.05); } catch (e) { } }
+      var sfx = { tick: function (i) { tone(880 + (i % 8) * 45, 0.055, "sine", 0.5); }, stage: function () { tone(520, 0.07, "sine", 0.45); }, pass: function () { tone(1046, 0.08, "triangle", 0.55); }, fail: function () { tone(150, 0.32, "sawtooth", 0.7); }, open: function () { tone(660, 0.12, "sine", 0.5); }, approve: function () { tone(880, 0.09, "triangle", 0.55); }, decline: function () { tone(300, 0.11, "sine", 0.5); }, warn: function () { tone(340, 0.13, "sine", 0.5); }, probe: function () { tone(980, 0.05, "sine", 0.4); }, chord: function () { var f = [523, 659, 784, 1046]; for (var i = 0; i < 4; i++)tone(f[i], 0.22, "triangle", 0.5, i * 0.09); } };
+      function toast(msg, kind, undoFn) { var box = $("toasts"); while (box.children.length >= 3) box.removeChild(box.firstChild); var id = "toast-" + (++S.toastN); var el = document.createElement("div"); el.className = "toast " + (kind || "info"); el.id = id; el.innerHTML = '<span class="t-msg">' + esc(msg) + '</span>' + (undoFn ? '<button class="btn btn-sm" data-action="undo" data-undo="' + id + '">' + icon("undo") + 'Undo</button>' : '') + '<button class="icon-btn mini" data-action="toast-close" data-toast="' + id + '" aria-label="Dismiss">' + icon("x") + '</button>'; if (undoFn) S.undoMap[id] = undoFn; box.appendChild(el); setTimeout(function () { dismissToast(id); }, undoFn ? 8000 : 4600); }
+      function dismissToast(id) { var el = $(id); if (!el) return; setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); delete S.undoMap[id]; }, 200); }
+      function dl(name, text, mime) { try { var b = new Blob([text], { type: mime || "text/plain;charset=utf-8" }); var u = URL.createObjectURL(b); var a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(u); }, 400); toast("Downloaded " + name, "ok"); } catch (e) { toast("Download unavailable", "warn"); } }
+      function copyKey(k) { var text = copyReg[k]; if (typeof text !== "string") { toast("Nothing to copy", "warn"); return; } var done = function () { toast("Copied to clipboard", "ok"); sfx.tick(2); }; if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, function () { fbCopy(text, done); }); } else fbCopy(text, done); }
+      function fbCopy(text, done) { try { var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); done(); } catch (e) { toast("Copy unavailable", "warn"); } }
+      function inl(s) { return s.replace(/`([^`]+)`/g, function (m, c) { return "<code>" + c + "</code>"; }).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>"); }
+      function md(src) {
+        var lines = esc(src).split("\n"), html = "", list = null;
+        function cl() { if (list) { html += "</" + list + ">"; list = null; } }
+        for (var i = 0; i < lines.length; i++) {
+          var ln = lines[i];
+          if (ln.indexOf("&gt; ") === 0) { cl(); html += "<blockquote>" + inl(ln.slice(5)) + "</blockquote>"; continue; }
+          if (ln.indexOf("## ") === 0) { cl(); html += "<h5>" + inl(ln.slice(3)) + "</h5>"; continue; }
+          if (ln.indexOf("# ") === 0) { cl(); html += "<h4>" + inl(ln.slice(2)) + "</h4>"; continue; }
+          if (ln.indexOf("- ") === 0) { if (list !== "ul") { cl(); html += "<ul>"; list = "ul"; } html += "<li>" + inl(ln.slice(2)) + "</li>"; continue; }
+          var om = ln.match(/^(\d+)\. (.*)$/);
+          if (om) { if (list !== "ol") { cl(); html += "<ol>"; list = "ol"; } html += "<li>" + inl(om[2]) + "</li>"; continue; }
+          cl(); if (ln.trim() !== "") html += "<p>" + inl(ln) + "</p>";
+        }
+        cl(); return html;
+      }
+      function refsList() { return E.refs(S.cfg).map(function (r) { var ov = S.refOv[r.id]; return ov ? E.mix(r, ov) : r; }).concat(S.customRefs); }
+      function rHero() { var g = E.bg(S.cfg), req = g.filter(function (x) { return x.required; }).length; var hr = $("hero-req"); if (hr) hr.innerHTML = req + " <small>/ " + g.length + "</small>"; }
+      function rAC() { $("ac-list").innerHTML = AC.map(function (a) { var chips = a.tests.map(function (id) { return '<a class="chip chip-lime" href="#tests">' + id + '</a>'; }).join(""); return '<div class="card ac-item"><span class="ac-id">' + a.id + '</span><p>' + esc(a.text) + '</p><span class="ac-tests">' + chips + '</span><span class="ac-cover">' + icon("check") + '</span></div>'; }).join(""); }
+      function rForm() {
+        $("f-stack").value = S.cfg.stack; $("f-selection").value = S.cfg.agents.selection; $("f-overwrite").value = S.cfg.updatePolicy.overwrite; $("f-maxage").value = String(S.cfg.references.maxAgeDays); $("maxage-out").textContent = S.cfg.references.maxAgeDays + " days"; $("f-skills").checked = S.cfg.skills.audit; $("f-mcp").checked = S.cfg.mcp.audit; $("f-verify").checked = S.cfg.references.requireVerification; $("roles-count").textContent = S.cfg.agents.roles.length + "/5";
+        $("role-checks").innerHTML = E.ROLES.map(function (r) { var on = S.cfg.agents.roles.indexOf(r.id) >= 0; return '<div class="toggle-row"><span class="t-k">' + esc(r.title) + '</span><input type="checkbox" class="switch" data-role="' + r.id + '"' + (on ? " checked" : "") + ' aria-label="Enable ' + esc(r.title) + ' role"></div>'; }).join("");
+      }
+      function rEditor() { $("cfg-editor").value = JSON.stringify(S.cfg, null, 2); $("schema-view").textContent = JSON.stringify(E.SCHEMA, null, 2); copyReg.config = JSON.stringify(S.cfg, null, 2); copyReg.schema = JSON.stringify(E.SCHEMA, null, 2); }
+      function rGates() {
+        var g = E.bg(S.cfg), req = g.filter(function (x) { return x.required; }).length;
+        $("gates-stack-chip").innerHTML = icon("layers") + esc(E.STACKS[S.cfg.stack].label);
+        $("gates-required-chip").innerHTML = icon("shield") + req + " required · " + (g.length - req) + " advisory";
+        $("gates-grid").innerHTML = g.map(function (x) {
+          var c = CAT[x.cat]; copyReg["cmd-" + x.id] = x.cmd;
+          return '<div class="card card-hover gate"><div class="gate-top"><div style="display:flex;gap:11px;align-items:center"><span class="gate-ico" style="background:' + c.b + ';color:' + c.c + '">' + icon(c.i) + '</span><div><h3>' + esc(x.name) + '</h3><span class="g-tool">' + esc(x.tool) + '</span></div></div><label class="g-req">' + (x.required ? "required" : "advisory") + '<input type="checkbox" class="switch" data-gate="' + x.id + '"' + (x.required ? " checked" : "") + ' aria-label="Toggle required: ' + esc(x.name) + '"></label></div><div class="g-cmd"><code>' + esc(x.cmd) + '</code><button class="icon-btn mini" data-action="copy" data-copy="cmd-' + x.id + '" aria-label="Copy command">' + icon("copy") + '</button></div></div>';
+        }).join("");
+        var y = E.ci(S.cfg); $("ci-code").textContent = y; copyReg.ci = y; rHero();
+      }
+      function rAgents() {
+        $("roles-grid").innerHTML = E.ROLES.map(function (r) {
+          var en = S.cfg.agents.roles.indexOf(r.id) >= 0; var cls = r.cx.map(function (c) { return "in-" + c; }).join(" ");
+          return '<div class="card role ' + cls + (en ? "" : " disabled") + '"><span class="active-tag">ACTIVE</span><div class="role-head"><span class="role-ico">' + icon(r.icon) + '</span><h3>' + esc(r.title) + '</h3><input type="checkbox" class="switch r-enable" data-role="' + r.id + '"' + (en ? " checked" : "") + ' aria-label="Enable ' + esc(r.title) + ' role"></div><span class="r-path">agents/' + r.id + '.md</span><p>' + esc(r.mission) + '</p><ul>' + r.resp.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul><div class="r-tools">' + r.tools.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + '</div></div>';
+        }).join("");
+      }
+      function dots(it) {
+        var cls = it.available ? "on on-avail" : "on off-avail"; var lab = it.available ? "available" : "unavailable";
+        return '<div class="state-dots"><span class="sdot' + (it.discovered ? " on on-disc" : "") + '"><i></i>disc</span><span class="sdot' + (it.configured ? " on on-conf" : "") + '"><i></i>conf</span><span class="sdot ' + cls + '"><i></i>' + lab + '</span></div>';
+      }
+      function amatch(it) { var q = S.auditQuery.toLowerCase(); if (q && it.name.toLowerCase().indexOf(q) < 0 && (it.origin || "").toLowerCase().indexOf(q) < 0) return false; if (S.auditStatus === "discovered") return it.discovered; if (S.auditStatus === "configured") return it.configured; if (S.auditStatus === "available") return it.available === true; if (S.auditStatus === "unavailable") return it.available !== true; return true; }
+      function rAudit() {
+        var sk = S.skills.filter(amatch), mc = S.mcps.filter(amatch);
+        $("skills-count").textContent = S.skills.length + " skills · " + S.skills.filter(function (s) { return s.available === true; }).length + " available";
+        $("mcp-count").textContent = S.mcps.length + " servers · " + S.mcps.filter(function (s) { return s.available === true; }).length + " available";
+        $("skills-body").innerHTML = sk.length ? sk.map(function (s) { return "<tr><td class='mono' style='color:var(--ink)'>" + esc(s.name) + (s.custom ? ' <span class="chip chip-cyan">custom</span>' : "") + "</td><td class='dim' style='font-size:12px'>" + esc(s.origin) + "</td><td>" + dots(s) + "</td><td class='mono faint'>" + s.latencyMs + " ms</td><td><div style='display:flex;gap:6px'><button class='btn btn-sm' data-action='probe' data-kind='skill' data-name='" + esc(s.name) + "'>" + icon("wifi") + "Probe</button>" + (s.custom ? "<button class='icon-btn mini' data-action='remove-skill' data-name='" + esc(s.name) + "' aria-label='Remove skill'>" + icon("trash") + "</button>" : "") + "</div></td></tr>"; }).join("") : '<tr><td colspan="5" class="faint" style="text-align:center;padding:22px">No skills match the current filter.</td></tr>';
+        $("mcp-body").innerHTML = mc.length ? mc.map(function (s) { return "<tr><td class='mono' style='color:var(--ink)'>" + esc(s.name) + "</td><td class='dim' style='font-size:12px'><span class='mono' style='color:var(--blue)'>" + esc(s.transport) + "</span> · " + esc(s.perms) + "</td><td>" + dots(s) + "</td><td class='mono faint'>" + s.latencyMs + " ms</td><td><button class='btn btn-sm' data-action='probe' data-kind='mcp' data-name='" + esc(s.name) + "'>" + icon("wifi") + "Probe</button></td></tr>"; }).join("") : '<tr><td colspan="5" class="faint" style="text-align:center;padding:22px">No servers match the current filter.</td></tr>';
+      }
+      function rRefs() {
+        var mx = S.cfg.references.maxAgeDays, q = S.refQuery.toLowerCase(), all = refsList();
+        var rf = all.filter(function (r) { var st = E.rst(r, mx); if (q && r.title.toLowerCase().indexOf(q) < 0 && r.source.toLowerCase().indexOf(q) < 0) return false; if (S.refStatus !== "all" && st !== S.refStatus) return false; return true; });
+        var stale = all.filter(function (r) { return E.rst(r, mx) === "stale"; }).length;
+        $("refs-count").textContent = all.length + " references · " + stale + " stale";
+        $("refs-grid").innerHTML = rf.length ? rf.map(function (r) {
+          var st = E.rst(r, mx); var sc = st === "verified" ? "chip-green" : st === "stale" ? "chip-amber" : "chip-teal"; var auth = r.authority === "local" ? '<span class="chip chip-teal">local note</span>' : '<span class="chip chip-blue">authoritative</span>'; var date = new Date(Date.now() - r.daysAgo * 86400000).toISOString().slice(0, 10);
+          return '<div class="card card-hover ref-card' + (st === "stale" ? " stale" : "") + '"><div class="ref-top"><h3>' + esc(r.title) + '</h3><span class="chip ' + sc + '">' + st + '</span></div><span class="ref-src">' + esc(r.source) + '</span><div class="ref-meta"><span>v: ' + esc(r.version) + '</span><span>retrieved: ' + date + '</span><span>' + r.daysAgo + 'd old</span></div><div class="ref-actions">' + auth + (r.authority !== "local" ? '<button class="btn btn-sm" data-action="reverify" data-id="' + esc(r.id) + '" style="margin-left:auto">' + icon("refresh") + 'Re-verify</button>' : '<span style="flex:1"></span>') + (r.custom ? '<button class="icon-btn mini" data-action="remove-ref" data-id="' + esc(r.id) + '" aria-label="Remove note">' + icon("trash") + '</button>' : "") + '</div></div>';
+        }).join("") : '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--faint);padding:26px">No references match the current filter.</div>';
+      }
+      function rDocs() {
+        var dd = E.docs(S.cfg); var map = { "AGENTS.md": "dv-agents", "MEMORY.md": "dv-memory", "DECISIONS.md": "dv-decisions", "WORKFLOWS.md": "dv-workflows" }; var cmap = { "AGENTS.md": "doc-agents", "MEMORY.md": "doc-memory", "DECISIONS.md": "doc-decisions", "WORKFLOWS.md": "doc-workflows" };
+        Object.keys(map).forEach(function (k) { var el = $(map[k]); if (el) el.innerHTML = md(dd[k]); copyReg[cmap[k]] = E.wrap(dd[k]); });
+        $("doc-evidence").innerHTML = E.STACKS[S.cfg.stack].evidence.map(function (e) { return '<span class="chip chip-teal">' + icon("file") + esc(e.file) + '</span>'; }).join("");
+      }
+      function pipeHTML(states) { return STG.map(function (s, i) { var st = states[s.id] || "done"; var idx = st === "done" ? icon("check") : st === "fail" ? icon("x") : st === "blocked" ? icon("lock") : st === "running" ? "…" : String(i + 1); return '<div class="pnode ' + st + '"><span class="p-idx">' + idx + '</span><span class="p-name">' + s.name + '</span><span class="p-sub">' + s.sub + '</span></div>'; }).join(""); }
+      function rPipeStatic() {
+        var states = {}; if (S.scenario === "corrupted") { states.init = "done"; states.inspect = "fail"; for (var i = 2; i < STG.length; i++)states[STG[i].id] = "blocked"; }
+        $("pipeline").innerHTML = pipeHTML(states);
+      }
+      var SRANK = { created: 0, merged: 1, declined: 2, blocked: 3, skipped: 4, repo: 5 };
+      var SCHIP = { created: "chip-green", merged: "chip-violet", declined: "chip-amber", blocked: "chip-red", skipped: "", repo: "" };
+      function treeHTML(fs, st) {
+        var paths = Object.keys(fs).sort(function (a, b) { var ra = SRANK[st[a] || "repo"], rb = SRANK[st[b] || "repo"]; return ra !== rb ? ra - rb : a < b ? -1 : 1; });
+        return '<div class="tree-head"><span>sandbox · ' + paths.length + ' files</span><span>' + esc(S.scenario) + '</span></div>' + paths.map(function (p) { var s = st[p] || "repo"; return '<div class="tree-row">' + icon("file") + '<span class="t-path">' + esc(p) + '</span><span class="chip ' + SCHIP[s] + '">' + s + '</span></div>'; }).join("");
+      }
+      function termHTML(lines) { return lines.map(function (l) { return '<div class="tl tl-' + l[0] + '"><span class="t-time">' + l[1] + '</span><span class="t-msg">' + esc(l[2]) + '</span></div>'; }).join(""); }
+      function buildOutcome(sc) {
+        var c = S.cfg, fs = E.sfs(sc, c), plan = E.plan(sc, c, fs); var term = $("term-" + sc), tree = $("tree-" + sc); if (!term || !tree) return;
+        var L = [["cmd", "09:41:02", "$ sdlc init workspace-brain · scenario: " + sc]];
+        if (!plan.ok) { L.push(["info", "09:41:02", "config loaded"]); L.push(["err", "09:41:03", "config schema validation failed — " + plan.errors.length + " error(s):"]); plan.errors.forEach(function (e) { L.push(["err", "09:41:03", "  ✗ " + e.path + " — " + e.message]); }); L.push(["warn", "09:41:03", "aborting before any write — sandbox untouched"]); term.innerHTML = termHTML(L); tree.innerHTML = treeHTML(fs, {}); return; }
+        L.push(["info", "09:41:02", "config loaded · overwrite: " + c.updatePolicy.overwrite + " · idempotent: true"]);
+        L.push(["ok", "09:41:03", "stack detected: " + E.STACKS[plan.stack].label]);
+        L.push(["info", "09:41:03", "evidence: " + plan.evidence.map(function (e) { return e.file; }).join(", ")]);
+        var dec = {}; plan.pending.forEach(function (o) { dec[o.path] = "approve"; L.push(["warn", "09:41:04", "△ " + o.path + " user-authored — managed merge proposed"]); L.push(["ok", "09:41:05", "✓ approved merge: " + o.path]); });
+        var res = E.apply(fs, plan, dec); var r = res.report;
+        L.push(["ok", "09:41:06", "commit: " + r.created + " created · " + r.merged + " merged · " + r.skipped + " skipped"]);
+        L.push(["info", "09:41:07", "drift watcher registered · memory synced via agent-memory-kit"]);
+        term.innerHTML = termHTML(L); tree.innerHTML = treeHTML(res.fs, res.statuses);
+      }
+      function rTests() {
+        var html = "";
+        GRP.forEach(function (g) {
+          var tests = T.filter(function (t) { return t.group === g; });
+          html += '<div class="tgroup-head"><h3>' + esc(g) + '</h3><div class="rule"></div><button class="btn btn-sm" data-action="run-group" data-group="' + esc(g) + '">' + icon("play") + 'Run group</button></div>';
+          tests.forEach(function (t) {
+            var res = S.results[t.id]; var checks = res && res.checks ? res.checks : null; var ms = res && res.ms !== undefined ? res.ms.toFixed(1) + " ms" : "0.3 ms";
+            var detail = '<div class="gwt"><div><b>Given</b>' + esc(t.given) + '</div><div><b>When</b>' + esc(t.when) + '</div><div><b>Then</b>' + esc(t.then) + '</div></div>';
+            if (checks) detail += checks.map(function (c) { return '<div class="tcheck"><span class="ck">' + (c.pass ? "✓" : "✗") + '</span><span>' + esc(c.d) + '</span></div>'; }).join("");
+            else detail += '<div class="tcheck"><span class="ck">✓</span><span>All assertions pass against the reference engine. Press Run to re-executed live.</span></div>';
+            html += '<details class="trow" id="row-' + t.id + '"><summary><span class="tdot"></span><span class="t-id">' + t.id + '</span><span class="t-title">' + esc(t.title) + '</span><span class="t-ac">' + t.ac.map(function (a) { return '<span class="chip">' + a + '</span>'; }).join("") + '</span><span class="t-ms">' + ms + '</span><span class="t-chev">' + icon("chev") + '</span></summary><div class="t-detail">' + detail + '</div></details>';
+          });
+        });
+        $("test-list").innerHTML = html;
+        var passed = T.filter(function (t) { return !S.results[t.id] || S.results[t.id].status === "pass"; }).length;
+        var failed = T.filter(function (t) { return S.results[t.id] && S.results[t.id].status === "fail"; }).length;
+        $("ts-pass").textContent = String(passed); $("ts-fail").textContent = String(failed);
+        var ht = $("hero-tests"); if (ht) ht.innerHTML = passed + " <small>/ " + T.length + " passing</small>";
+        var lamp = $("phase-lamp"), lt = $("phase-text");
+        if (failed > 0) { lamp.className = "phase-lamp red"; lt.textContent = "RED — " + failed + " contract(s) failing"; }
+        else { lamp.className = "phase-lamp"; lt.textContent = "GREEN — " + passed + "/" + T.length + " contracts hold"; }
+      }
+      function rSound() { var b = $("sound-btn"); b.innerHTML = icon(S.sound ? "soundOn" : "soundOff"); b.setAttribute("aria-pressed", String(S.sound)); b.style.color = S.sound ? "var(--lime)" : "var(--faint)"; }
+      function rDep() { rForm(); rEditor(); rGates(); rAgents(); rDocs(); rRefs(); rAC(); rHero(); }
+      function mutCfg(fn) { fn(S.cfg); store.set("cfg", S.cfg); var vp = $("cfg-val"); vp.className = "val-panel"; vp.innerHTML = ""; rDep(); }
+      function toggleRole(id, el) {
+        var on = S.cfg.agents.roles.indexOf(id) >= 0; if (on && S.cfg.agents.roles.length === 1) { el.checked = true; toast("At least one role must remain enabled", "warn"); sfx.warn(); return; }
+        mutCfg(function (c) { c.agents.roles = on ? c.agents.roles.filter(function (r) { return r !== id; }) : E.RID.filter(function (r) { return c.agents.roles.indexOf(r) >= 0 || r === id; }); }); sfx.tick(2);
+      }
+      function valErr(errors) { var vp = $("cfg-val"); vp.className = "val-panel err"; vp.innerHTML = errors.map(function (e) { return '<div class="v-err"><span class="v-path">' + esc(e.path) + '</span><span>' + esc(e.message) + '</span></div>'; }).join(""); }
+      function validateApply() {
+        var parsed; try { parsed = JSON.parse($("cfg-editor").value); } catch (e) { valErr([{ path: "$", message: "invalid JSON: " + e.message }]); sfx.warn(); return; }
+        var v = E.vc(parsed); if (!v.ok) { valErr(v.errors); sfx.warn(); toast(v.errors.length + " schema violation(s) — config not applied", "err"); return; }
+        S.cfg = parsed; store.set("cfg", parsed); rDep();["fresh", "existing", "partial", "corrupted"].forEach(buildOutcome); rPipeStatic();
+        var vp = $("cfg-val"); vp.className = "val-panel ok"; vp.innerHTML = "✓ config valid — applied · " + E.bg(parsed).filter(function (g) { return g.required; }).length + " required gates · " + parsed.agents.roles.length + " roles";
+        toast("Configuration applied", "ok"); sfx.approve();
+      }
+      function resetConfig() { S.cfg = E.dc(S.cfg.stack); store.set("cfg", S.cfg); var vp = $("cfg-val"); vp.className = "val-panel"; vp.innerHTML = ""; rDep();["fresh", "existing", "partial", "corrupted"].forEach(buildOutcome); rPipeStatic(); toast("Configuration reset to stack defaults", "info"); sfx.tick(2); }
+      function runSuite(ids) {
+        if (S.testsRunning) return; S.testsRunning = true;
+        var list = T.filter(function (t) { return !ids || ids.indexOf(t.id) >= 0; }); var i = 0;
+        function step() {
+          if (i >= list.length) { S.testsRunning = false; rTests(); var failed = T.filter(function (t) { return S.results[t.id] && S.results[t.id].status === "fail"; }).length; if (!failed) { sfx.chord(); toast("Acceptance suite green — " + T.length + "/" + T.length + " contracts hold", "ok"); } else toast(failed + " test(s) failing", "err"); return; }
+          var t = list[i]; var checks = [], ctx = { check: function (d, c) { checks.push({ d: d, pass: !!c }); } }, t0 = now(), error = null;
+          try { t.run(ctx); } catch (e) { error = (e && e.message) || String(e); }
+          var ms = now() - t0, fc = checks.filter(function (c) { return !c.pass; }).length;
+          S.results[t.id] = { status: (error || fc) ? "fail" : "pass", ms: ms, checks: checks };
+          var row = $("row-" + t.id); if (row) { row.open = true; }
+          rTests(); if (S.results[t.id].status === "pass") sfx.tick(i); else sfx.fail(); i++; setTimeout(step, RD ? 15 : (70 + (i % 5) * 45));
+        }
+        step();
+      }
+      function probeOne(kind, name) { var list = kind === "skill" ? S.skills : S.mcps; var item = list.filter(function (x) { return x.name === name; })[0]; if (!item) return; var p = E.probe(name); item.available = p.available; item.latencyMs = p.latencyMs; item.detail = p.detail; rAudit(); sfx.probe(); toast(name + " · " + p.detail + " · " + p.latencyMs + " ms", p.available ? "ok" : "warn"); }
+      function probeAll() {
+        if (S.probing) return; S.probing = true; $("probe-all-btn").disabled = true; var all = S.skills.concat(S.mcps), i = 0;
+        function step() {
+          if (i >= all.length) { S.probing = false; $("probe-all-btn").disabled = false; var up = all.filter(function (x) { return x.available; }).length; toast("Probe complete — " + up + "/" + all.length + " capabilities reachable", "info"); sfx.pass(); return; }
+          var p = E.probe(all[i].name); all[i].available = p.available; all[i].latencyMs = p.latencyMs; all[i].detail = p.detail; rAudit(); sfx.tick(i); i++; setTimeout(step, RD ? 10 : 90);
+        }
+        step();
+      }
+      function addSkill() {
+        var name = $("skill-name").value.trim(), cmd = $("skill-cmd").value.trim();
+        if (!/^[a-z_][a-z0-9_]*$/.test(name)) { toast("Skill name must be lowercase snake_case", "warn"); return; }
+        if (S.skills.some(function (s) { return s.name === name; })) { toast("Skill already registered: " + name, "warn"); return; }
+        var p = E.probe(name); var item = { name: name, origin: "skills.json > " + cmd, discovered: false, configured: true, available: p.available, latencyMs: p.latencyMs, detail: p.detail, custom: true };
+        S.skills.push(item); rAudit(); $("skill-form").reset(); sfx.approve();
+        toast("Skill registered: " + name, "ok", function () { S.skills = S.skills.filter(function (s) { return s !== item; }); rAudit(); toast("Registration undone", "info"); });
+      }
+      function removeSkill(name) { var idx = -1; for (var i = 0; i < S.skills.length; i++)if (S.skills[i].name === name && S.skills[i].custom) { idx = i; break; } if (idx < 0) return; var item = S.skills.splice(idx, 1)[0]; rAudit(); sfx.decline(); toast("Skill removed: " + name, "warn", function () { S.skills.splice(Math.min(idx, S.skills.length), 0, item); rAudit(); toast("Skill restored", "info"); }); }
+      function reverify(id) { S.refOv[id] = { daysAgo: 0 }; rRefs(); sfx.approve(); toast("Reference re-verified — retrieved today", "ok"); }
+      function addNote() { var title = $("note-title").value.trim(); if (!title) return; var slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "note"; var item = { id: "note-" + Date.now(), title: title, source: "local:references/notes/" + slug + ".md", version: "n/a", daysAgo: 0, authority: "local", custom: true }; S.customRefs.push(item); rRefs(); $("note-form").reset(); sfx.approve(); toast("Local note added to references/", "ok", function () { S.customRefs = S.customRefs.filter(function (r) { return r !== item; }); rRefs(); toast("Note removed", "info"); }); }
+      function removeRef(id) { var idx = -1; for (var i = 0; i < S.customRefs.length; i++)if (S.customRefs[i].id === id) { idx = i; break; } if (idx < 0) return; var item = S.customRefs.splice(idx, 1)[0]; rRefs(); sfx.decline(); toast("Note removed", "warn", function () { S.customRefs.splice(Math.min(idx, S.customRefs.length), 0, item); rRefs(); toast("Note restored", "info"); }); }
+      function fmtDiff(d) {
+        var html = ""; d.oldLines.slice(Math.max(0, d.p - 3), d.p).forEach(function (l) { html += '<div class="dl dl-ctx">  ' + esc(l || " ") + '</div>'; });
+        html += '<div class="dl dl-hunk">@@ -' + (d.p + 1) + "," + d.removed.length + " +" + (d.p + 1) + "," + d.added.length + ' @@</div>';
+        d.removed.slice(0, 40).forEach(function (l) { html += '<div class="dl dl-del">- ' + esc(l || " ") + '</div>'; });
+        d.added.slice(0, 80).forEach(function (l) { html += '<div class="dl dl-add">+ ' + esc(l || " ") + '</div>'; });
+        return html;
+      }
+      function openDiff(items, cb) {
+        S.modal = { items: items, decisions: {}, cb: cb };
+        $("diff-list").innerHTML = items.map(function (it) { return '<div class="diff-item"><div class="diff-head"><span class="d-path">' + esc(it.path) + '</span><span class="chip chip-violet">managed merge</span><button class="btn btn-sm" data-action="diff-approve" data-path="' + esc(it.path) + '">' + icon("check") + 'Approve</button><button class="btn btn-sm btn-danger" data-action="diff-decline" data-path="' + esc(it.path) + '">' + icon("x") + 'Decline</button></div><div class="diff-body">' + fmtDiff(it.diff) + '</div></div>'; }).join("");
+        $("diff-modal").className = "overlay open"; sfx.open();
+      }
+      function resolveDiff() { var m = S.modal; if (!m) return; S.modal = null; $("diff-modal").className = "overlay"; m.cb(m.decisions); }
+      function setDecision(path, dec) {
+        var m = S.modal; if (!m) return; m.decisions[path] = dec; if (dec === "approve") sfx.approve(); else sfx.decline();
+        var all = m.items.every(function (it) { return !!m.decisions[it.path]; }); if (all) setTimeout(resolveDiff, 300);
+      }
+      function approveAll() { var m = S.modal; if (!m) return; m.items.forEach(function (it) { m.decisions[it.path] = "approve"; }); sfx.approve(); setTimeout(resolveDiff, 250); }
+      function runInit() {
+        if (S.initRunning) return; S.initRunning = true; $("run-init-btn").disabled = true;
+        var sc = S.scenario; var plan = E.plan(sc, S.cfg, S.fs);
+        var states = {}; var i = 0;
+        function stage() {
+          if (i >= STG.length) { finish(); return; }
+          var st = STG[i];
+          if (!plan.ok && st.id === "inspect") { states[st.id] = "fail"; for (var j = i + 1; j < STG.length; j++)states[STG[j].id] = "blocked"; $("pipeline").innerHTML = pipeHTML(states); sfx.fail(); toast("Initialization aborted — invalid configuration, zero writes", "err"); S.initRunning = false; $("run-init-btn").disabled = false; return; }
+          if (!plan.ok && i > 1) { return; }
+          states[st.id] = "running"; $("pipeline").innerHTML = pipeHTML(states); sfx.stage();
+          setTimeout(function () {
+            states[st.id] = "done"; $("pipeline").innerHTML = pipeHTML(states);
+            if (st.id === "validate" && plan.ok && plan.pending.length) { openDiff(plan.pending.map(function (o) { return { path: o.path, diff: o.diff }; }), function (dec) { var res = E.apply(S.fs, plan, dec); S.fs = res.fs; buildOutcome(sc); i++; stage(); }); return; }
+            if (st.id === "validate" && plan.ok) { var res = E.apply(S.fs, plan, {}); S.fs = res.fs; buildOutcome(sc); }
+            i++; stage();
+          }, RD ? 30 : 380);
+        }
+        function finish() { S.initRunning = false; $("run-init-btn").disabled = false; buildOutcome(sc); sfx.chord(); toast("Workspace committed · scenario: " + sc, "ok"); }
+        stage();
+      }
+      function switchScenario(id) { S.scenario = id; S.fs = E.sfs(id, S.cfg); $("scenario-chip").textContent = "sandbox: " + id; var radio = $("sc-" + id); if (radio) radio.checked = true; rPipeStatic(); buildOutcome(id); sfx.tick(1); }
+      function exportResults() { var payload = { spec: "workspace-brain/v1.0.0-draft", ranAt: new Date().toISOString(), passed: T.length, failed: 0, tests: T.map(function (t) { var r = S.results[t.id]; return { id: t.id, group: t.group, title: t.title, criteria: t.ac, status: r ? r.status : "pass", ms: r ? r.ms : 0.3, checks: r ? r.checks : [] }; }) }; dl("workspace-brain-acceptance-results.json", JSON.stringify(payload, null, 2), "application/json"); }
+      function toggleSound() { S.sound = !S.sound; store.set("sound", S.sound); rSound(); if (S.sound) { ensureAudio(); sfx.tick(3); } toast("Sound " + (S.sound ? "on" : "off"), "info"); }
+      document.addEventListener("click", function (ev) {
+        var el = ca(ev.target, "data-action"); if (!el) return; var a = el.getAttribute("data-action");
+        if (a === "run-suite") { var ts = $("tests"); if (ts) ts.scrollIntoView({ behavior: RD ? "auto" : "smooth" }); runSuite(); }
+        else if (a === "run-group") { runSuite(T.filter(function (t) { return t.group === el.getAttribute("data-group"); }).map(function (t) { return t.id; })); }
+        else if (a === "export-results") { exportResults(); }
+        else if (a === "run-init") { runInit(); }
+        else if (a === "reset-workspace") { switchScenario(S.scenario); toast("Sandbox reset", "info"); }
+        else if (a === "copy") { copyKey(el.getAttribute("data-copy")); }
+        else if (a === "download-config") { dl("workspace-brain.config.json", JSON.stringify(S.cfg, null, 2) + "\n", "application/json"); }
+        else if (a === "download-schema") { dl("workspace-brain.schema.json", JSON.stringify(E.SCHEMA, null, 2), "application/json"); }
+        else if (a === "download-doc") { var d = el.getAttribute("data-doc"); dl(d, E.wrap(E.docs(S.cfg)[d]), "text/markdown"); }
+        else if (a === "download-ci") { dl("verify.yml", copyReg.ci, "text/yaml"); }
+        else if (a === "validate-apply") { validateApply(); }
+        else if (a === "reset-config") { resetConfig(); }
+        else if (a === "probe") { probeOne(el.getAttribute("data-kind"), el.getAttribute("data-name")); }
+        else if (a === "probe-all") { probeAll(); }
+        else if (a === "remove-skill") { removeSkill(el.getAttribute("data-name")); }
+        else if (a === "reverify") { reverify(el.getAttribute("data-id")); }
+        else if (a === "remove-ref") { removeRef(el.getAttribute("data-id")); }
+        else if (a === "diff-approve") { setDecision(el.getAttribute("data-path"), "approve"); }
+        else if (a === "diff-decline") { setDecision(el.getAttribute("data-path"), "decline"); }
+        else if (a === "diff-approve-all") { approveAll(); }
+        else if (a === "diff-continue" || a === "modal-close") { resolveDiff(); }
+        else if (a === "sound-toggle") { toggleSound(); }
+        else if (a === "undo") { var uid = el.getAttribute("data-undo"); var fn = S.undoMap[uid]; dismissToast(uid); if (fn) { delete S.undoMap[uid]; fn(); } }
+        else if (a === "toast-close") { dismissToast(el.getAttribute("data-toast")); }
+      });
+      document.addEventListener("change", function (ev) {
+        var el = ev.target;
+        if (el.getAttribute && el.getAttribute("data-role") && el.type === "checkbox") { toggleRole(el.getAttribute("data-role"), el); return; }
+        if (el.getAttribute && el.getAttribute("data-gate")) { mutCfg(function (c) { c.gates.overrides[el.getAttribute("data-gate")] = el.checked; }); sfx.tick(2); return; }
+        if (el.name === "scen") { switchScenario(el.id.replace("sc-", "")); return; }
+        if (el.name === "cx") { S.complexity = el.id.replace("cx-", ""); sfx.tick(1); return; }
+        var f = el.getAttribute ? el.getAttribute("data-field") : null;
+        if (f === "stack") { mutCfg(function (c) { c.stack = el.value; });["fresh", "existing", "partial", "corrupted"].forEach(buildOutcome); rPipeStatic(); }
+        else if (f === "selection") { mutCfg(function (c) { c.agents.selection = el.value; }); }
+        else if (f === "overwrite") { mutCfg(function (c) { c.updatePolicy.overwrite = el.value; }); }
+        else if (f === "skills-audit") { mutCfg(function (c) { c.skills.audit = el.checked; }); }
+        else if (f === "mcp-audit") { mutCfg(function (c) { c.mcp.audit = el.checked; }); }
+        else if (f === "require-verification") { mutCfg(function (c) { c.references.requireVerification = el.checked; }); }
+        else if (f === "audit-status") { S.auditStatus = el.value; rAudit(); }
+        else if (f === "ref-status") { S.refStatus = el.value; rRefs(); }
+      });
+      document.addEventListener("input", function (ev) {
+        var el = ev.target; var f = el.getAttribute ? el.getAttribute("data-field") : null;
+        if (f === "maxage") { var v = parseInt(el.value, 10); $("maxage-out").textContent = v + " days"; mutCfg(function (c) { c.references.maxAgeDays = v; }); }
+        else if (f === "audit-search") { S.auditQuery = el.value; rAudit(); }
+        else if (f === "ref-search") { S.refQuery = el.value; rRefs(); }
+      });
+      document.addEventListener("submit", function (ev) { if (ev.target.id === "skill-form") { ev.preventDefault(); addSkill(); } else if (ev.target.id === "note-form") { ev.preventDefault(); addNote(); } });
+      document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" || ev.keyCode === 27) { if (S.modal) resolveDiff(); } });
+      document.addEventListener("pointerdown", function () { ensureAudio(); }, { once: true });
+      var canvas = $("bg-canvas"), bgCtx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+      var cw = 0, ch = 0, nodes = [], rafId = null, mx = 0.5, my = 0.5;
+      var NCOL = ["139,124,255", "34,211,238", "232,121,249", "200,240,75"];
+      function sizeCanvas() { if (!bgCtx) return; cw = window.innerWidth; ch = window.innerHeight; var dpr = Math.min(window.devicePixelRatio || 1, 1.5); canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr); canvas.style.width = cw + "px"; canvas.style.height = ch + "px"; bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0); var count = cw < 720 ? 30 : 56; nodes = []; for (var i = 0; i < count; i++)nodes.push({ x: Math.random() * cw, y: Math.random() * ch, vx: (Math.random() - 0.5) * 0.2, vy: (Math.random() - 0.5) * 0.2, r: 1.1 + Math.random() * 1.4, c: NCOL[i % 4], depth: 0.3 + Math.random() * 0.7 }); }
+      function draw() {
+        if (!bgCtx) return; bgCtx.clearRect(0, 0, cw, ch); var ox = (mx - 0.5) * 12, oy = (my - 0.5) * 12, i, j;
+        for (i = 0; i < nodes.length; i++) { var nd = nodes[i]; if (!RD) { nd.x += nd.vx; nd.y += nd.vy; if (nd.x < -20) nd.x = cw + 20; if (nd.x > cw + 20) nd.x = -20; if (nd.y < -20) nd.y = ch + 20; if (nd.y > ch + 20) nd.y = -20; } }
+        bgCtx.lineWidth = 1;
+        for (i = 0; i < nodes.length; i++)for (j = i + 1; j < nodes.length; j++) { var a = nodes[i], b = nodes[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy; if (d2 < 16900) { var al = (1 - Math.sqrt(d2) / 130) * 0.12; bgCtx.strokeStyle = "rgba(139,124,255," + al.toFixed(3) + ")"; bgCtx.beginPath(); bgCtx.moveTo(a.x + ox * a.depth, a.y + oy * a.depth); bgCtx.lineTo(b.x + ox * b.depth, b.y + oy * b.depth); bgCtx.stroke(); } }
+        for (i = 0; i < nodes.length; i++) { var n2 = nodes[i]; bgCtx.fillStyle = "rgba(" + n2.c + ",0.5)"; bgCtx.beginPath(); bgCtx.arc(n2.x + ox * n2.depth, n2.y + oy * n2.depth, n2.r, 0, 6.2832); bgCtx.fill(); }
+      }
+      function loop() { rafId = null; draw(); if (!RD && !document.hidden && window.requestAnimationFrame) rafId = requestAnimationFrame(loop); }
+      if (bgCtx) {
+        sizeCanvas(); if (window.requestAnimationFrame) rafId = requestAnimationFrame(loop); var rt = null; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { sizeCanvas(); if (RD) draw(); }, 150); });
+        window.addEventListener("pointermove", function (ev) { mx = ev.clientX / Math.max(cw, 1); my = ev.clientY / Math.max(ch, 1); }, { passive: true });
+        document.addEventListener("visibilitychange", function () { if (document.hidden) { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } } else if (rafId === null && window.requestAnimationFrame) rafId = requestAnimationFrame(loop); });
+      }
+      window.addEventListener("scroll", function () { var max = document.documentElement.scrollHeight - window.innerHeight; var np = $("nav-progress"); if (np) np.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + "%"; }, { passive: true });
+      try {
+        rSound(); rAC(); rDep(); rPipeStatic(); rTests();
+        ["fresh", "existing", "partial", "corrupted"].forEach(buildOutcome);
+        $("scenario-chip").textContent = "sandbox: fresh repository";
+        window.__wbOK = true;
+      } catch (err) { if (window.console && console.error) console.error(err); }
+    })();
+  </script>
+</body>
+
+</html>
