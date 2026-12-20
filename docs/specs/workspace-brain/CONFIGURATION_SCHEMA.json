@@ -1,0 +1,125 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://agentic-sdlc-kit/schemas/workspace-brain.config.v1.json",
+  "title": "Workspace Brain Configuration",
+  "type": "object",
+  "required": [
+    "version",
+    "stack",
+    "memory",
+    "documents",
+    "agents",
+    "gates",
+    "skills",
+    "mcp",
+    "references",
+    "updatePolicy"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "stack": {
+      "type": "string",
+      "enum": ["auto", "next-ts", "rails", "node-service"]
+    },
+    "memory": {
+      "type": "object",
+      "required": ["backend", "store", "index"],
+      "additionalProperties": false,
+      "properties": {
+        "backend": { "const": "agent-memory-kit" },
+        "store": { "type": "string" },
+        "index": { "const": "MEMORY.md" }
+      }
+    },
+    "documents": {
+      "type": "object",
+      "required": ["agents", "memory", "decisions", "workflows"],
+      "additionalProperties": false,
+      "properties": {
+        "agents": { "const": "AGENTS.md" },
+        "memory": { "const": "MEMORY.md" },
+        "decisions": { "const": "DECISIONS.md" },
+        "workflows": { "const": "WORKFLOWS.md" }
+      }
+    },
+    "agents": {
+      "type": "object",
+      "required": ["selection", "roles"],
+      "additionalProperties": false,
+      "properties": {
+        "selection": {
+          "type": "string",
+          "enum": ["task-adaptive", "fixed-profile"]
+        },
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["design", "architecture", "implementation", "verification", "release"]
+          }
+        }
+      }
+    },
+    "gates": {
+      "type": "object",
+      "required": ["enforcement", "overrides"],
+      "additionalProperties": false,
+      "properties": {
+        "enforcement": { "const": "ci-required" },
+        "overrides": {
+          "type": "object",
+          "additionalProperties": { "type": "boolean" }
+        }
+      }
+    },
+    "skills": {
+      "type": "object",
+      "required": ["audit"],
+      "additionalProperties": false,
+      "properties": {
+        "audit": { "type": "boolean" }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "required": ["audit"],
+      "additionalProperties": false,
+      "properties": {
+        "audit": { "type": "boolean" }
+      }
+    },
+    "references": {
+      "type": "object",
+      "required": ["path", "requireVerification", "maxAgeDays"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string" },
+        "requireVerification": { "type": "boolean" },
+        "maxAgeDays": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 365
+        }
+      }
+    },
+    "updatePolicy": {
+      "type": "object",
+      "required": ["overwrite", "idempotent", "diffApproval"],
+      "additionalProperties": false,
+      "properties": {
+        "overwrite": {
+          "type": "string",
+          "enum": ["approve", "never"]
+        },
+        "idempotent": { "const": true },
+        "diffApproval": { "const": true }
+      }
+    }
+  }
+}

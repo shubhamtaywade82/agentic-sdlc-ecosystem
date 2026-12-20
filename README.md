@@ -49,3 +49,11 @@
 | 37 | assistant | [msg-037-assistant-Place_the_canonical_architecture_once_in_agentic-s.md](01_content/msg-037-assistant-Place_the_canonical_architecture_once_in_agentic-s.md) | 17,924 | [msg-037-assistant-thinking-Place_the_canonical_architecture_once_in_agentic-s.md](02_thinking/msg-037-assistant-thinking-Place_the_canonical_architecture_once_in_agentic-s.md) |
 
 Each file starts with an HTML comment (`<!-- ... -->`) carrying its metadata (message number, role, model, section, size); the message text itself follows verbatim.
+
+## Repository layout
+
+- `docs/architecture/universal-engineering-orchestration/` — canonical architecture documents.
+- `docs/operations/universal-engineering-orchestration/` — programme evidence, prompts, templates.
+- `AGENTS.md` / `CLAUDE.md` — short, conditional agent instructions.
+- `01_content/` and `02_thinking/` — source chat export archive.
+- `ollama-export-parsed.json` — parsed export data.
