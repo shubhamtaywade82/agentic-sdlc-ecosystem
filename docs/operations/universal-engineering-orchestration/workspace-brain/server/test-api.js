@@ -77,10 +77,14 @@ test('repo root API: health, list, files, overview, search, git, and security', 
     assert.equal(typeof health.indexedFiles, 'number');
     assert.ok(health.indexedFiles > 50);
 
+    const expectedTopCount = fs
+      .readdirSync(REPO_ROOT, { withFileTypes: true })
+      .filter((e) => !e.name.startsWith('.') && !['node_modules', '__pycache__'].includes(e.name)).length;
+
     const listRes = await fetch(`${app.baseUrl}/api/list?dir=.`);
     assert.equal(listRes.status, 200);
     const list = await listRes.json();
-    assert.equal(list.length, 10);
+    assert.equal(list.length, expectedTopCount);
     assert.equal(list[0].dir, true);
 
     const hiddenRes = await fetch(`${app.baseUrl}/api/list?dir=.&hidden=1`);
@@ -152,6 +156,32 @@ test('repo root API: health, list, files, overview, search, git, and security', 
 
     const diffTravRes = await fetch(`${app.baseUrl}/api/git/diff?path=../../etc/passwd`);
     assert.equal(diffTravRes.status, 403);
+
+    // Relationship graph API checks
+    const graphRes = await fetch(`${app.baseUrl}/api/graph`);
+    assert.equal(graphRes.status, 200);
+    const graph = await graphRes.json();
+    assert.equal(graph.scope, 'core');
+    assert.ok(Array.isArray(graph.nodes) && graph.nodes.length >= 25);
+    assert.ok(Array.isArray(graph.edges) && graph.edges.length >= 15);
+    assert.ok(Array.isArray(graph.clusters) && graph.clusters.length >= 3);
+    assert.ok(
+      graph.edges.some(
+        (e) =>
+          e.source === 'docs/architecture/universal-engineering-orchestration/README.md' &&
+          e.target === 'docs/architecture/universal-engineering-orchestration/ECOSYSTEM_PRODUCT_VISION.md'
+      ),
+      'Expected architecture README to link to ECOSYSTEM_PRODUCT_VISION.md'
+    );
+    assert.ok(
+      graph.edges.some((e) => e.source === 'CLAUDE.md' && e.target === 'AGENTS.md'),
+      'Expected CLAUDE.md to reference AGENTS.md'
+    );
+
+    const allGraphRes = await fetch(`${app.baseUrl}/api/graph?scope=all&hidden=1`);
+    assert.equal(allGraphRes.status, 200);
+    const allGraph = await allGraphRes.json();
+    assert.ok(allGraph.nodes.length > graph.nodes.length, 'scope=all&hidden=1 must include archive and hidden nodes');
   } finally {
     await app.close();
   }
@@ -172,23 +202,36 @@ test('sandbox live updates: SSE emits create, modify, delete events and degraded
     sse = await connectSSE(`${app.baseUrl}/api/events`);
     await waitForEvent(sse.events, (e) => e.event === 'connected');
 
-    // Create file
+    // Create file with cross-link -> graph reflects new node and edge
     const liveFile = path.join(tmpDir, 'live-note.md');
-    fs.writeFileSync(liveFile, '# Live Note\nVersion 1\n', 'utf8');
+    fs.writeFileSync(liveFile, '# Live Note\nSee [Initial](README.md).\n', 'utf8');
     const createdEvt = await waitForEvent(
       sse.events,
       (e) => e.event === 'fs-change' && e.data && e.data.path === 'live-note.md' && e.data.kind === 'create'
     );
     assert.equal(createdEvt.data.exists, true);
 
+    const g1 = await (await fetch(`${app.baseUrl}/api/graph`)).json();
+    assert.ok(
+      g1.edges.some((e) => e.source === 'live-note.md' && e.target === 'README.md'),
+      'Expected /api/graph to include new live-note.md -> README.md edge'
+    );
+
     // Modify file
     await new Promise((r) => setTimeout(r, 180));
-    fs.writeFileSync(liveFile, '# Live Note\nVersion 2\n', 'utf8');
+    fs.writeFileSync(liveFile, '# Live Note\nVersion 2 (link removed)\n', 'utf8');
     const modEvt = await waitForEvent(
       sse.events,
       (e) => e.event === 'fs-change' && e.data && e.data.path === 'live-note.md' && e.data.kind === 'modify'
     );
     assert.equal(modEvt.data.exists, true);
+
+    const g2 = await (await fetch(`${app.baseUrl}/api/graph`)).json();
+    assert.equal(
+      g2.edges.some((e) => e.source === 'live-note.md' && e.target === 'README.md'),
+      false,
+      'Expected removed link to disappear from /api/graph'
+    );
 
     // Delete file
     await new Promise((r) => setTimeout(r, 180));

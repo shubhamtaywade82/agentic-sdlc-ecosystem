@@ -153,6 +153,7 @@ function createWorkspaceServer(options = {}) {
   let cachedGitStatus = null;
   let closed = false;
   const activeGitProcs = new Set();
+  const graphCache = new Map();
 
   function buildIndex() {
     fileMap.clear();
@@ -861,6 +862,278 @@ function createWorkspaceServer(options = {}) {
       truncated: false,
       diff: ''
     });
+  });
+
+  function classifyGraphCluster(filePath) {
+    if (
+      filePath.startsWith('chat-export/msg-') ||
+      filePath.startsWith('01_content/') ||
+      filePath.startsWith('02_thinking/') ||
+      filePath === 'ollama-export-parsed.json'
+    ) {
+      return 'archive';
+    }
+    if (filePath.startsWith('.agents/') || filePath.startsWith('.opencode/')) return 'skills';
+    if (filePath.startsWith('docs/architecture/')) return 'architecture';
+    if (filePath.startsWith('docs/operations/universal-engineering-orchestration/workspace-brain/')) return 'workspace-brain';
+    if (filePath.startsWith('docs/operations/')) return 'operations';
+    if (filePath.startsWith('docs/specs/')) return 'specs';
+    if (filePath.startsWith('docs/agents/')) return 'agents';
+    return 'root';
+  }
+
+  const CLUSTER_META = {
+    root: { label: 'Root & Entry', color: '#38bdf8' },
+    architecture: { label: 'UEO Architecture', color: '#818cf8' },
+    operations: { label: 'Operations', color: '#34d399' },
+    'workspace-brain': { label: 'Workspace Brain', color: '#f59e0b' },
+    specs: { label: 'Specs', color: '#f472b6' },
+    agents: { label: 'Agent Docs', color: '#2dd4bf' },
+    skills: { label: 'Skills & Commands', color: '#a78bfa' },
+    archive: { label: 'Chat Export', color: '#64748b' }
+  };
+
+  function resolveGraphTarget(sourcePath, rawRef, visibleSet, fileByBase) {
+    if (!rawRef) return null;
+    let cleaned = String(rawRef).trim().replace(/^["'`<]+|["'`>]+$/g, '');
+    cleaned = cleaned.split('#')[0].split('?')[0].trim();
+    if (!cleaned || /^(https?:|mailto:|data:|javascript:|#)/i.test(cleaned)) return null;
+
+    // Special web console static route mapping
+    if (cleaned === '/static/index.html') {
+      const staticFile = 'docs/operations/universal-engineering-orchestration/workspace-brain/server/public/static/index.html';
+      if (visibleSet.has(staticFile)) return staticFile;
+    }
+
+    const sourceDir = sourcePath.includes('/') ? sourcePath.split('/').slice(0, -1).join('/') : '';
+    const normalizeRel = (base, rel) => {
+      const parts = (base ? base.split('/') : []).concat(rel.split('/'));
+      const out = [];
+      for (const seg of parts) {
+        if (!seg || seg === '.') continue;
+        if (seg === '..') { out.pop(); continue; }
+        out.push(seg);
+      }
+      return out.join('/');
+    };
+
+    const candidates = [];
+    const relCandidate = normalizeRel(sourceDir, cleaned);
+    if (relCandidate) {
+      candidates.push(relCandidate);
+      if (cleaned.endsWith('/') || !/\.[a-z0-9]+$/i.test(relCandidate)) {
+        candidates.push(`${relCandidate.replace(/\/+$/, '')}/README.md`);
+        candidates.push(`${relCandidate}.js`, `${relCandidate}.mjs`, `${relCandidate}.json`, `${relCandidate}.md`);
+      }
+    }
+    const rootCandidate = cleaned.replace(/^\.\//, '').replace(/^\/+/, '');
+    if (rootCandidate) {
+      candidates.push(rootCandidate);
+      if (cleaned.endsWith('/') || !/\.[a-z0-9]+$/i.test(rootCandidate)) {
+        candidates.push(`${rootCandidate.replace(/\/+$/, '')}/README.md`);
+      }
+    }
+
+    for (const c of candidates) {
+      if (visibleSet.has(c) && c !== sourcePath) return c;
+    }
+
+    // Fallback: match scoped subpath or unique basename inside repo
+    const suffix = '/' + rootCandidate;
+    const suffixMatches = [];
+    for (const p of visibleSet) {
+      if (p !== sourcePath && p.endsWith(suffix)) suffixMatches.push(p);
+    }
+    if (suffixMatches.length === 1) return suffixMatches[0];
+
+    if (!rootCandidate.includes('/')) {
+      const byName = (fileByBase.get(rootCandidate) || []).filter((p) => p !== sourcePath);
+      if (byName.length === 1) return byName[0];
+      if (byName.length > 1 && sourceDir) {
+        const sameBranch = byName.filter((p) => p.startsWith(sourceDir.split('/')[0] + '/'));
+        if (sameBranch.length === 1) return sameBranch[0];
+      }
+    }
+    return null;
+  }
+
+  function buildGraphData({ scope = 'core', showHidden = false, hierarchy = false } = {}) {
+    const cacheKey = `${indexVersion}|${scope}|${showHidden ? 1 : 0}|${hierarchy ? 1 : 0}`;
+    const cached = graphCache.get(cacheKey);
+    if (cached) return cached;
+
+    const included = [];
+    for (const item of fileMap.values()) {
+      if (item.dir) continue;
+      if (!showHidden && item.hidden) continue;
+      const cluster = classifyGraphCluster(item.path);
+      if (scope !== 'all' && cluster === 'archive') continue;
+      included.push({ ...item, cluster });
+    }
+    included.sort((a, b) => a.path.localeCompare(b.path));
+
+    const visibleSet = new Set(included.map((i) => i.path));
+    const fileByBase = new Map();
+    for (const item of included) {
+      if (!fileByBase.has(item.name)) fileByBase.set(item.name, []);
+      fileByBase.get(item.name).push(item.path);
+    }
+
+    const edgeMap = new Map();
+    const addEdge = (source, target, kind) => {
+      if (!source || !target || source === target) return;
+      if (!visibleSet.has(source) || !visibleSet.has(target)) return;
+      const key = `${source}->${target}`;
+      const existing = edgeMap.get(key);
+      // Prefer link > import > ref > contains
+      const rank = { link: 4, import: 3, ref: 2, contains: 1 };
+      if (!existing || (rank[kind] || 0) > (rank[existing.kind] || 0)) {
+        edgeMap.set(key, { source, target, kind });
+      }
+    };
+
+    const GRAPH_EXT_RE = /\.(md|markdown|mdx|json|jsonc|js|mjs|cjs|ts|tsx|jsx|html|htm|yml|yaml)$/i;
+    const MD_LINK_RE = /\[[^\]]*\]\(([^)\s]+)\)/g;
+    const BACKTICK_PATH_RE = /`([A-Za-z0-9_.\-/]+\.(?:md|markdown|json|jsonc|js|mjs|cjs|ts|tsx|jsx|html|htm|yml|yaml)|[A-Za-z0-9_.\-/]+\/)`/g;
+    const CODE_IMPORT_RE = /(?:require\(\s*['"]([^'"]+)['"]\s*\)|from\s+['"]([^'"]+)['"]|href\s*=\s*['"]([^'"]+)['"]|sendFile\([^)]*['"]([^'"]+)['"])/g;
+
+    for (const item of included) {
+      if (!GRAPH_EXT_RE.test(item.name) || item.size > 512 * 1024) continue;
+      let text;
+      try {
+        text = fs.readFileSync(path.join(ROOT, item.path), 'utf8');
+      } catch (_) {
+        continue;
+      }
+
+      if (/\.(md|markdown|mdx)$/i.test(item.name)) {
+        MD_LINK_RE.lastIndex = 0;
+        let m;
+        while ((m = MD_LINK_RE.exec(text)) !== null) {
+          const t = resolveGraphTarget(item.path, m[1], visibleSet, fileByBase);
+          if (t) addEdge(item.path, t, 'link');
+        }
+      }
+
+      BACKTICK_PATH_RE.lastIndex = 0;
+      let b;
+      while ((b = BACKTICK_PATH_RE.exec(text)) !== null) {
+        const t = resolveGraphTarget(item.path, b[1], visibleSet, fileByBase);
+        if (t) addEdge(item.path, t, 'ref');
+      }
+
+      if (/\.(js|mjs|cjs|ts|tsx|jsx|html|htm|json)$/i.test(item.name)) {
+        CODE_IMPORT_RE.lastIndex = 0;
+        let c;
+        while ((c = CODE_IMPORT_RE.exec(text)) !== null) {
+          const raw = c[1] || c[2] || c[3] || c[4];
+          const t = resolveGraphTarget(item.path, raw, visibleSet, fileByBase);
+          if (t) addEdge(item.path, t, 'import');
+        }
+        if (item.path.endsWith('workspace-brain/server/server.js')) {
+          const uiFile = 'docs/operations/universal-engineering-orchestration/workspace-brain/server/public/index.html';
+          if (visibleSet.has(uiFile)) addEdge(item.path, uiFile, 'import');
+        }
+        if (item.path.endsWith('workspace-brain/server/package.json')) {
+          for (const scriptTarget of [
+            'docs/operations/universal-engineering-orchestration/workspace-brain/server/server.js',
+            'docs/operations/universal-engineering-orchestration/workspace-brain/server/test-api.js',
+            'docs/operations/universal-engineering-orchestration/workspace-brain/server/test-ui.js'
+          ]) {
+            if (visibleSet.has(scriptTarget)) addEdge(item.path, scriptTarget, 'ref');
+          }
+        }
+      }
+    }
+
+    if (hierarchy) {
+      // Connect folder README.md hubs to files inside the same folder
+      for (const item of included) {
+        if (item.name.toLowerCase() !== 'readme.md') continue;
+        const dirPrefix = item.path.includes('/') ? item.path.split('/').slice(0, -1).join('/') + '/' : '';
+        for (const peer of included) {
+          if (peer.path === item.path) continue;
+          if (!dirPrefix) {
+            if (!peer.path.includes('/')) addEdge(item.path, peer.path, 'contains');
+          } else if (peer.path.startsWith(dirPrefix)) {
+            const rest = peer.path.slice(dirPrefix.length);
+            if (!rest.includes('/')) addEdge(item.path, peer.path, 'contains');
+          }
+        }
+      }
+    }
+
+    const edges = [...edgeMap.values()];
+    const inDeg = new Map();
+    const outDeg = new Map();
+    for (const e of edges) {
+      outDeg.set(e.source, (outDeg.get(e.source) || 0) + 1);
+      inDeg.set(e.target, (inDeg.get(e.target) || 0) + 1);
+    }
+
+    const gitMap = new Map();
+    if (cachedGitStatus && cachedGitStatus.available && Array.isArray(cachedGitStatus.changes)) {
+      for (const ch of cachedGitStatus.changes) gitMap.set(ch.path, ch.label);
+    }
+
+    const clusterCounts = new Map();
+    const nodes = included.map((item) => {
+      clusterCounts.set(item.cluster, (clusterCounts.get(item.cluster) || 0) + 1);
+      const inCount = inDeg.get(item.path) || 0;
+      const outCount = outDeg.get(item.path) || 0;
+      return {
+        id: item.path,
+        name: item.name,
+        dir: item.path.includes('/') ? item.path.split('/').slice(0, -1).join('/') : '',
+        cluster: item.cluster,
+        ext: item.ext,
+        size: item.size,
+        mtime: item.mtime,
+        inDegree: inCount,
+        outDegree: outCount,
+        degree: inCount + outCount,
+        gitStatus: gitMap.get(item.path) || null
+      };
+    });
+
+    const clusters = Object.keys(CLUSTER_META)
+      .filter((id) => (clusterCounts.get(id) || 0) > 0)
+      .map((id) => ({
+        id,
+        label: CLUSTER_META[id].label,
+        color: CLUSTER_META[id].color,
+        count: clusterCounts.get(id) || 0
+      }));
+
+    const isolatedCount = nodes.filter((n) => n.degree === 0).length;
+    const result = {
+      indexVersion,
+      scope,
+      hierarchy,
+      generatedAt: Date.now(),
+      stats: {
+        nodeCount: nodes.length,
+        edgeCount: edges.length,
+        isolatedCount
+      },
+      clusters,
+      nodes,
+      edges
+    };
+
+    if (graphCache.size > 16) graphCache.clear();
+    graphCache.set(cacheKey, result);
+    return result;
+  }
+
+  app.get('/api/graph', async (req, res) => {
+    if (!cachedGitStatus) cachedGitStatus = await computeGitStatus();
+    const scope = req.query.scope === 'all' ? 'all' : 'core';
+    const showHidden = req.query.hidden === '1' || req.query.hidden === 'true';
+    const hierarchy = req.query.hierarchy === '1' || req.query.hierarchy === 'true';
+    const data = buildGraphData({ scope, showHidden, hierarchy });
+    res.set('Cache-Control', 'no-cache');
+    res.json(data);
   });
 
   app.get('/api/overview', async (req, res) => {
