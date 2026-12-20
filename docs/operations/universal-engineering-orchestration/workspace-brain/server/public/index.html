@@ -2454,6 +2454,13 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
 
   async function expandToPath(targetPath) {
     if (!targetPath) return;
+    if ((targetPath.startsWith('.') || targetPath.includes('/.')) && !state.showHidden) {
+      state.showHidden = true;
+      const hb = $('#toggleHiddenBtn');
+      if (hb) { hb.setAttribute('aria-pressed', 'true'); hb.classList.add('active'); }
+      await refreshExpandedDirectory('.');
+      await refreshFilesIndex();
+    }
     const parts = targetPath.split('/');
     let acc = '';
     for (let i = 0; i < parts.length; i++) {

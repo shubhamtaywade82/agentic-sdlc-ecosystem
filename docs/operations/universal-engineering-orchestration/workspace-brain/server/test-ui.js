@@ -143,7 +143,7 @@ async function testRepoUI(browser) {
 
     // View mode toggle Raw -> Rendered
     await page.locator('#viewToggle button[data-view="raw"]').click();
-    await page.waitForSelector('#content pre code', { timeout: 3000 });
+    await page.waitForSelector('#content .numbered-code', { timeout: 3000 });
     await page.locator('#viewToggle button[data-view="rendered"]').click();
 
     // Content search tab check
