@@ -1,28 +1,35 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { chromium } = require('playwright');
-const { createWorkspaceServer } = require('./server');
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import net from 'node:net';
+import { chromium, Browser, Page } from 'playwright';
+import { createWorkspaceServer, WorkspaceServerInstance } from '../src/server';
 
-const REPO_ROOT = path.resolve(__dirname, '../../../../..');
+const REPO_ROOT = path.resolve(__dirname, '..', '..', '..', '..', '..', '..');
 
-async function launchBrowser() {
+async function launchBrowser(): Promise<Browser> {
   try {
     return await chromium.launch({ channel: 'chrome', headless: true });
-  } catch (_) {
+  } catch {
     return await chromium.launch({ headless: true });
   }
 }
 
-async function testRepoUI(browser) {
+function portOf(srv: WorkspaceServerInstance): number {
+  const addr = srv.server.address();
+  if (!addr || typeof addr === 'string') throw new Error('unexpected server address');
+  return (addr as net.AddressInfo).port;
+}
+
+async function testRepoUI(browser: Browser): Promise<void> {
   const externalUrl = process.env.TEST_BASE_URL;
   const srv = externalUrl ? null : createWorkspaceServer({ rootDir: REPO_ROOT, port: 0, watch: true });
   if (srv) await srv.ready;
-  const baseUrl = externalUrl || `http://127.0.0.1:${srv.server.address().port}`;
+  const baseUrl = externalUrl || `http://127.0.0.1:${portOf(srv as WorkspaceServerInstance)}`;
 
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  const errors = [];
+  const errors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push('CONSOLE: ' + m.text());
   });
@@ -34,7 +41,10 @@ async function testRepoUI(browser) {
 
     const topCount = await page.locator('#tree > ul > li').count();
     console.log('top-level items:', topCount);
-    assert.equal(topCount, 10, 'Expected 10 top-level non-hidden items');
+    const expectedTopCount = fs
+      .readdirSync(REPO_ROOT, { withFileTypes: true })
+      .filter((e) => !e.name.startsWith('.') && !['node_modules', '__pycache__'].includes(e.name)).length;
+    assert.equal(topCount, expectedTopCount, `Expected ${expectedTopCount} top-level non-hidden items`);
 
     // Verify skip link target integrity
     const skipTargetExists = await page.evaluate(() => {
@@ -69,12 +79,17 @@ async function testRepoUI(browser) {
 
     const ueoDir = page.locator('#tree li.dir[data-path="docs/architecture/universal-engineering-orchestration"]');
     await ueoDir.click();
-    await page.waitForSelector('#tree li.dir[data-path="docs/architecture/universal-engineering-orchestration"] > ul > li', { timeout: 5000 });
+    await page.waitForSelector(
+      '#tree li.dir[data-path="docs/architecture/universal-engineering-orchestration"] > ul > li',
+      { timeout: 5000 }
+    );
     const ueoChildren = await ueoDir.locator('> ul > li').count();
     console.log('ueo children:', ueoChildren);
     assert.equal(ueoChildren, 14);
 
-    const target = page.locator('#tree li.file[data-path="docs/architecture/universal-engineering-orchestration/README.md"]');
+    const target = page.locator(
+      '#tree li.file[data-path="docs/architecture/universal-engineering-orchestration/README.md"]'
+    );
     const targetCount = await target.count();
     console.log('target file count:', targetCount);
     assert.equal(targetCount, 1);
@@ -97,11 +112,13 @@ async function testRepoUI(browser) {
 
     // Deep Explorer tree filter check (finds nested file across unopened folders & clears cleanly)
     await page.fill('#treeFilterInput', 'CONFIGURATION_SCHEMA');
-    await page.waitForSelector('#tree li.file[data-path="docs/specs/workspace-brain/CONFIGURATION_SCHEMA.json"]:not(.hidden)', { timeout: 5000 });
+    await page.waitForSelector('#tree li.file[data-path="docs/specs/workspace-brain/CONFIGURATION_SCHEMA.json"]:not(.hidden)', {
+      timeout: 5000
+    });
     await page.locator('#clearTreeFilterBtn').click();
     await page.waitForFunction(
-      () => document.querySelectorAll('#tree > ul > li:not(.hidden)').length === 10,
-      null,
+      (count: number) => document.querySelectorAll('#tree > ul > li:not(.hidden)').length === count,
+      expectedTopCount,
       { timeout: 4000 }
     );
 
@@ -113,15 +130,22 @@ async function testRepoUI(browser) {
 
     // Explorer sort toggle (Name -> Recent -> Name)
     await page.locator('#sortTreeBtn').click();
-    await page.waitForFunction(() => document.getElementById('sortTreeBtn')?.textContent === 'Recent', null, { timeout: 4000 });
+    await page.waitForFunction(() => document.getElementById('sortTreeBtn')?.textContent === 'Recent', null, {
+      timeout: 4000
+    });
     await page.locator('#sortTreeBtn').click();
-    await page.waitForFunction(() => document.getElementById('sortTreeBtn')?.textContent === 'Name', null, { timeout: 4000 });
+    await page.waitForFunction(() => document.getElementById('sortTreeBtn')?.textContent === 'Name', null, {
+      timeout: 4000
+    });
 
     // Overview dashboard check
     await page.locator('[data-tab-id="__overview__"]').click();
     await page.waitForSelector('[data-overview-root]', { timeout: 5000 });
     const overviewText = await page.locator('#content').innerText();
-    assert.ok(overviewText.includes('Workspace Brain') && overviewText.includes('Recent'), 'Overview must render workspace stats and recent files');
+    assert.ok(
+      overviewText.includes('Workspace Brain') && overviewText.includes('Recent'),
+      'Overview must render workspace stats and recent files'
+    );
 
     // Command Palette (Ctrl+K) check
     await page.keyboard.press('Control+k');
@@ -129,11 +153,7 @@ async function testRepoUI(browser) {
     await page.fill('#cmdInput', 'CONFIGURATION_SCHEMA.json');
     await page.waitForSelector('#cmdList .cmd-item', { timeout: 4000 });
     await page.keyboard.press('Enter');
-    await page.waitForFunction(
-      () => location.hash.includes('CONFIGURATION_SCHEMA.json'),
-      null,
-      { timeout: 5000 }
-    );
+    await page.waitForFunction(() => location.hash.includes('CONFIGURATION_SCHEMA.json'), null, { timeout: 5000 });
     // JSON interactive tree (expand all + check nested value)
     await page.waitForSelector('#jsonExpandAllBtn', { timeout: 5000 });
     await page.locator('#jsonExpandAllBtn').click();
@@ -194,15 +214,15 @@ async function testRepoUI(browser) {
   }
 }
 
-async function testLiveUpdatesAndRecovery(browser) {
+async function testLiveUpdatesAndRecovery(browser: Browser): Promise<void> {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-ui-live-'));
   fs.writeFileSync(path.join(tmpDir, 'README.md'), '# Sandbox Root\nWelcome.\n', 'utf8');
   const srv = createWorkspaceServer({ rootDir: tmpDir, port: 0, watch: true });
   await srv.ready;
-  const baseUrl = `http://127.0.0.1:${srv.server.address().port}`;
+  const baseUrl = `http://127.0.0.1:${portOf(srv)}`;
 
   const page = await browser.newPage({ viewport: { width: 1280, height: 840 } });
-  const errors = [];
+  const errors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push('CONSOLE: ' + m.text());
   });

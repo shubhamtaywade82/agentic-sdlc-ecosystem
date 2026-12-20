@@ -1,10 +1,118 @@
-const express = require('express');
-const fs = require('fs');
-const path = require('path');
-const http = require('http');
-const { execFile } = require('child_process');
+import express from 'express';
+import fs from 'fs';
+import path from 'path';
+import http, { Server } from 'http';
+import { execFile, ChildProcess } from 'child_process';
 
-const DEFAULT_ROOT = path.resolve(__dirname, '../../../../..');
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+export interface FileEntry {
+  path: string;
+  name: string;
+  dir: boolean;
+  size: number;
+  mtime: number;
+  ext: string;
+  hidden: boolean;
+}
+
+export interface GitChange {
+  path: string;
+  indexStatus: string;
+  workTreeStatus: string;
+  code: string;
+  label: 'untracked' | 'added' | 'deleted' | 'renamed' | 'staged' | 'modified';
+  staged: boolean;
+}
+
+export interface GitCommit {
+  sha: string;
+  shortSha: string;
+  subject: string;
+  author: string;
+  date: string;
+}
+
+export interface GitStatus {
+  available: boolean;
+  reason?: string;
+  branch: string | null;
+  upstream: string | null;
+  ahead: number;
+  behind: number;
+  headSha: string | null;
+  headShort: string | null;
+  dirtyCount: number;
+  stagedCount: number;
+  modifiedCount: number;
+  untrackedCount: number;
+  changes: GitChange[];
+  commits: GitCommit[];
+}
+
+export type GraphEdgeKind = 'link' | 'import' | 'ref' | 'contains';
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+  kind: GraphEdgeKind;
+}
+
+export interface GraphNode {
+  id: string;
+  name: string;
+  dir: string;
+  cluster: string;
+  ext: string;
+  size: number;
+  mtime: number;
+  inDegree: number;
+  outDegree: number;
+  degree: number;
+  gitStatus: string | null;
+}
+
+export interface GraphCluster {
+  id: string;
+  label: string;
+  color: string;
+  count: number;
+}
+
+export interface GraphData {
+  indexVersion: number;
+  scope: 'core' | 'all';
+  hierarchy: boolean;
+  generatedAt: number;
+  stats: { nodeCount: number; edgeCount: number; isolatedCount: number };
+  clusters: GraphCluster[];
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export interface ServerOptions {
+  rootDir?: string;
+  port?: number;
+  watch?: boolean;
+}
+
+export interface WorkspaceServerInstance {
+  app: express.Express;
+  server: Server;
+  ready: Promise<Server>;
+  close: () => Promise<void>;
+}
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+const SERVER_DIR = path.resolve(__dirname, '..'); // src/ or dist/ parent = server/
+const DEFAULT_ROOT = path.resolve(SERVER_DIR, '..', '..', '..', '..', '..');
+const PUBLIC_DIR = path.join(SERVER_DIR, 'public');
+
 const EXCLUDED = new Set([
   'node_modules',
   '.git',
@@ -17,10 +125,11 @@ const EXCLUDED = new Set([
   '__pycache__'
 ]);
 
-const TEXT_EXT_RE = /\.(md|markdown|mdx|txt|json|jsonc|js|mjs|cjs|ts|tsx|jsx|css|scss|less|html|htm|xml|svg|yaml|yml|toml|ini|env|sh|bash|zsh|ps1|py|rb|go|rs|java|c|cpp|h|hpp|cs|php|sql|graphql|gql|csv|tsv|vue|svelte|astro|gitignore|gitattributes)$/i;
+const TEXT_EXT_RE =
+  /\.(md|markdown|mdx|txt|json|jsonc|js|mjs|cjs|ts|tsx|jsx|css|scss|less|html|htm|xml|svg|yaml|yml|toml|ini|env|sh|bash|zsh|ps1|py|rb|go|rs|java|c|cpp|h|hpp|cs|php|sql|graphql|gql|csv|tsv|vue|svelte|astro|gitignore|gitattributes)$/i;
 const MAX_SEARCH_BYTES = 2 * 1024 * 1024;
 
-const MIME = {
+const MIME: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -44,7 +153,18 @@ const MIME = {
   '.tsv': 'text/tab-separated-values; charset=utf-8'
 };
 
-function execGit(rootDir, args, timeoutMs = 3000, procRegistry = null) {
+interface GitResult {
+  ok: boolean;
+  stdout: string;
+  error?: string;
+}
+
+function execGit(
+  rootDir: string,
+  args: string[],
+  timeoutMs = 3000,
+  procRegistry: Set<ChildProcess> | null = null
+): Promise<GitResult> {
   return new Promise((resolve) => {
     const child = execFile(
       'git',
@@ -53,7 +173,7 @@ function execGit(rootDir, args, timeoutMs = 3000, procRegistry = null) {
       (err, stdout, stderr) => {
         if (procRegistry) procRegistry.delete(child);
         if (err) {
-          resolve({ ok: false, error: stderr || err.message, stdout: stdout || '' });
+          resolve({ ok: false, stdout: stdout || '', error: stderr || err.message });
           return;
         }
         resolve({ ok: true, stdout });
@@ -63,16 +183,27 @@ function execGit(rootDir, args, timeoutMs = 3000, procRegistry = null) {
   });
 }
 
-function toPosix(relPath) {
+function toPosix(relPath: string): string {
   return relPath.split(path.sep).join('/');
 }
 
-function createWorkspaceServer(options = {}) {
+interface SafePath {
+  full: string;
+  rel: string;
+}
+
+// ---------------------------------------------------------------------------
+// Server factory
+// ---------------------------------------------------------------------------
+
+export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceServerInstance {
   const ROOT = path.resolve(options.rootDir || process.env.WORKSPACE_BRAIN_ROOT || DEFAULT_ROOT);
   let realRoot = ROOT;
   try {
     realRoot = fs.realpathSync(ROOT);
-  } catch (_) {}
+  } catch {
+    /* keep ROOT as-is */
+  }
 
   const port = options.port !== undefined ? Number(options.port) : Number(process.env.PORT || 3000);
   const enableWatch = options.watch !== false;
@@ -82,7 +213,7 @@ function createWorkspaceServer(options = {}) {
   app.disable('x-powered-by');
 
   app.use(
-    express.static(path.join(__dirname, 'public'), {
+    express.static(PUBLIC_DIR, {
       maxAge: '1h',
       etag: true,
       setHeaders: (res, filePath) => {
@@ -93,17 +224,17 @@ function createWorkspaceServer(options = {}) {
     })
   );
 
-  function hasExcludedSegment(relPosix) {
+  function hasExcludedSegment(relPosix: string): boolean {
     if (!relPosix || relPosix === '.') return false;
     return relPosix.split('/').some((seg) => EXCLUDED.has(seg));
   }
 
-  function isHiddenRel(relPosix) {
+  function isHiddenRel(relPosix: string): boolean {
     if (!relPosix || relPosix === '.') return false;
     return relPosix.split('/').some((seg) => seg.startsWith('.') && seg !== '.');
   }
 
-  function resolveSafe(rel) {
+  function resolveSafe(rel: unknown): SafePath | null {
     if (rel === undefined || rel === null || rel === '' || rel === '.') {
       return { full: ROOT, rel: '.' };
     }
@@ -132,49 +263,51 @@ function createWorkspaceServer(options = {}) {
       if (realProbe !== realRoot && !realProbe.startsWith(realRoot + path.sep)) {
         return null;
       }
-    } catch (_) {}
+    } catch {
+      /* ignore */
+    }
 
     return { full, rel: relPosix };
   }
 
   // ---------- Workspace Index & Live Watcher ----------
-  const fileMap = new Map();
+  const fileMap = new Map<string, FileEntry>();
   let dirCount = 0;
   let totalBytes = 0;
   let indexVersion = 1;
-  let watcher = null;
-  let gitWatcher = null;
+  let watcher: fs.FSWatcher | null = null;
+  let gitWatcher: fs.FSWatcher | null = null;
   let watcherActive = false;
   let nextClientId = 1;
-  const sseClients = new Set();
-  const pendingFsTimers = new Map();
-  let gitBroadcastTimer = null;
+  const sseClients = new Set<{ id: number; res: http.ServerResponse }>();
+  const pendingFsTimers = new Map<string, NodeJS.Timeout>();
+  let gitBroadcastTimer: NodeJS.Timeout | null = null;
   let lastGitSignature = '';
-  let cachedGitStatus = null;
+  let cachedGitStatus: GitStatus | null = null;
   let closed = false;
-  const activeGitProcs = new Set();
-  const graphCache = new Map();
+  const activeGitProcs = new Set<ChildProcess>();
+  const graphCache = new Map<string, GraphData>();
 
-  function buildIndex() {
+  function buildIndex(): void {
     fileMap.clear();
     dirCount = 0;
     totalBytes = 0;
 
-    function walk(dirFull, relBase) {
-      let entries;
+    function walk(dirFull: string, relBase: string): void {
+      let entries: fs.Dirent[];
       try {
         entries = fs.readdirSync(dirFull, { withFileTypes: true });
-      } catch (_) {
+      } catch {
         return;
       }
       for (const entry of entries) {
         if (EXCLUDED.has(entry.name)) continue;
         const full = path.join(dirFull, entry.name);
         const rel = relBase === '.' ? entry.name : `${relBase}/${entry.name}`;
-        let st;
+        let st: fs.Stats;
         try {
           st = fs.lstatSync(full);
-        } catch (_) {
+        } catch {
           continue;
         }
         if (st.isSymbolicLink()) {
@@ -182,7 +315,7 @@ function createWorkspaceServer(options = {}) {
             const realTarget = fs.realpathSync(full);
             if (realTarget !== realRoot && !realTarget.startsWith(realRoot + path.sep)) continue;
             st = fs.statSync(full);
-          } catch (_) {
+          } catch {
             continue;
           }
         }
@@ -219,7 +352,7 @@ function createWorkspaceServer(options = {}) {
     indexVersion++;
   }
 
-  function recomputeAggregates() {
+  function recomputeAggregates(): void {
     let dirs = 0;
     let bytes = 0;
     for (const item of fileMap.values()) {
@@ -230,31 +363,63 @@ function createWorkspaceServer(options = {}) {
     totalBytes = bytes;
   }
 
-  function broadcastSSE(eventName, payload) {
+  function broadcastSSE(eventName: string, payload: unknown): void {
     if (sseClients.size === 0) return;
     const msg = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
     for (const client of sseClients) {
       try {
         client.res.write(msg);
-      } catch (_) {
+      } catch {
         sseClients.delete(client);
       }
     }
   }
 
-  async function computeGitStatus() {
-    if (closed) return { available: false, reason: 'Server closing' };
+  async function computeGitStatus(): Promise<GitStatus> {
+    if (closed) {
+      return {
+        available: false,
+        reason: 'Server closing',
+        branch: null,
+        upstream: null,
+        ahead: 0,
+        behind: 0,
+        headSha: null,
+        headShort: null,
+        dirtyCount: 0,
+        stagedCount: 0,
+        modifiedCount: 0,
+        untrackedCount: 0,
+        changes: [],
+        commits: []
+      };
+    }
     const statusRes = await execGit(ROOT, ['status', '--porcelain=v1', '-b', '-uall'], 3000, activeGitProcs);
     if (!statusRes.ok || closed) {
-      return { available: false, reason: statusRes.error || 'Not a git repository' };
+      return {
+        available: false,
+        reason: statusRes.error || 'Not a git repository',
+        branch: null,
+        upstream: null,
+        ahead: 0,
+        behind: 0,
+        headSha: null,
+        headShort: null,
+        dirtyCount: 0,
+        stagedCount: 0,
+        modifiedCount: 0,
+        untrackedCount: 0,
+        changes: [],
+        commits: []
+      };
     }
 
     const lines = statusRes.stdout.split(/\r?\n/).filter(Boolean);
-    let branch = 'HEAD';
-    let upstream = null;
+    let branch: string | null = 'HEAD';
+    let upstream: string | null = null;
     let ahead = 0;
     let behind = 0;
-    const changes = [];
+    const changes: GitChange[] = [];
 
     for (const line of lines) {
       if (line.startsWith('## ')) {
@@ -283,11 +448,11 @@ function createWorkspaceServer(options = {}) {
       const y = line[1];
       let relPath = line.slice(3).trim();
       if (relPath.includes(' -> ')) {
-        relPath = relPath.split(' -> ').pop().trim();
+        relPath = relPath.split(' -> ').pop()!.trim();
       }
       relPath = relPath.replace(/^"|"$/g, '');
       const statusCode = `${x}${y}`.trim() || '?';
-      let label = 'modified';
+      let label: GitChange['label'] = 'modified';
       if (x === '?' && y === '?') label = 'untracked';
       else if (x === 'A') label = 'added';
       else if (x === 'D' || y === 'D') label = 'deleted';
@@ -308,8 +473,13 @@ function createWorkspaceServer(options = {}) {
     const headSha = headRes.ok ? headRes.stdout.trim() : null;
     const headShort = headSha ? headSha.slice(0, 7) : null;
 
-    const logRes = await execGit(ROOT, ['log', '-n', '12', '--format=%H%x1f%h%x1f%s%x1f%an%x1f%aI'], 3000, activeGitProcs);
-    const commits = logRes.ok
+    const logRes = await execGit(
+      ROOT,
+      ['log', '-n', '12', '--format=%H%x1f%h%x1f%s%x1f%an%x1f%aI'],
+      3000,
+      activeGitProcs
+    );
+    const commits: GitCommit[] = logRes.ok
       ? logRes.stdout
           .split(/\r?\n/)
           .filter(Boolean)
@@ -340,7 +510,7 @@ function createWorkspaceServer(options = {}) {
     };
   }
 
-  function scheduleGitRefresh() {
+  function scheduleGitRefresh(): void {
     if (closed) return;
     if (gitBroadcastTimer) clearTimeout(gitBroadcastTimer);
     gitBroadcastTimer = setTimeout(async () => {
@@ -371,7 +541,7 @@ function createWorkspaceServer(options = {}) {
     }, 300);
   }
 
-  function handleFsEvent(relRaw) {
+  function handleFsEvent(relRaw: unknown): void {
     if (closed || !relRaw) return;
     const rel = toPosix(String(relRaw)).replace(/^\.\//, '');
     if (!rel || rel === '.') return;
@@ -389,12 +559,14 @@ function createWorkspaceServer(options = {}) {
         if (!safe) return;
 
         const prev = fileMap.get(rel);
-        let st = null;
+        let st: fs.Stats | null = null;
         try {
           st = fs.statSync(safe.full);
-        } catch (_) {}
+        } catch {
+          /* deleted or unreadable */
+        }
 
-        let kind = null;
+        let kind: string | null = null;
         if (!st) {
           if (!prev) return;
           kind = 'delete';
@@ -454,7 +626,7 @@ function createWorkspaceServer(options = {}) {
     );
   }
 
-  function startWatchers() {
+  function startWatchers(): void {
     if (!enableWatch) return;
     try {
       watcher = fs.watch(ROOT, { recursive: true }, (_eventType, filename) => {
@@ -465,7 +637,7 @@ function createWorkspaceServer(options = {}) {
         watcherActive = false;
       });
       watcherActive = true;
-    } catch (_) {
+    } catch {
       watcherActive = false;
     }
 
@@ -480,7 +652,9 @@ function createWorkspaceServer(options = {}) {
           }
         });
         gitWatcher.on('error', () => {});
-      } catch (_) {}
+      } catch {
+        /* ignore */
+      }
     }
   }
 
@@ -501,7 +675,7 @@ function createWorkspaceServer(options = {}) {
     for (const client of sseClients) {
       try {
         client.res.write(`: heartbeat ${Date.now()}\n\n`);
-      } catch (_) {
+      } catch {
         sseClients.delete(client);
       }
     }
@@ -539,14 +713,20 @@ function createWorkspaceServer(options = {}) {
   });
 
   app.get('/api/list', (req, res) => {
-    const dir = req.query.dir || '.';
+    const dir = String(req.query.dir || '.');
     const showHidden = req.query.hidden === '1' || req.query.hidden === 'true';
     const sortBy = req.query.sort === 'recent' ? 'recent' : 'name';
     const safe = resolveSafe(dir);
-    if (!safe) return res.status(403).json({ error: 'forbidden' });
+    if (!safe) {
+      res.status(403).json({ error: 'forbidden' });
+      return;
+    }
 
     fs.readdir(safe.full, { withFileTypes: true }, (err, entries) => {
-      if (err) return res.status(404).json({ error: err.message });
+      if (err) {
+        res.status(404).json({ error: err.message });
+        return;
+      }
       const out = entries
         .filter((e) => {
           if (EXCLUDED.has(e.name)) return false;
@@ -555,15 +735,17 @@ function createWorkspaceServer(options = {}) {
         })
         .map((e) => {
           const rel = safe.rel === '.' ? e.name : `${safe.rel}/${e.name}`;
-          let size = null;
-          let mtime = null;
+          let size: number | null = null;
+          let mtime: number | null = null;
           let isDir = e.isDirectory();
           try {
             const st = fs.statSync(path.join(safe.full, e.name));
             size = st.size;
             mtime = st.mtimeMs;
             isDir = st.isDirectory();
-          } catch (_) {}
+          } catch {
+            /* ignore */
+          }
           return {
             name: e.name,
             dir: isDir,
@@ -591,7 +773,7 @@ function createWorkspaceServer(options = {}) {
     const q = String(req.query.q || '').trim().toLowerCase();
     const limit = Math.min(Math.max(Number(req.query.limit || 2000), 1), 10000);
 
-    let files = [];
+    let files: Array<Omit<FileEntry, 'dir'>> = [];
     for (const item of fileMap.values()) {
       if (item.dir) continue;
       if (!showHidden && item.hidden) continue;
@@ -615,15 +797,30 @@ function createWorkspaceServer(options = {}) {
 
   app.get('/api/docs', (req, res) => {
     const docPath = req.query.path;
-    if (!docPath) return res.status(400).json({ error: 'path query parameter required' });
+    if (!docPath) {
+      res.status(400).json({ error: 'path query parameter required' });
+      return;
+    }
     const safe = resolveSafe(docPath);
-    if (!safe) return res.status(403).json({ error: 'forbidden' });
+    if (!safe) {
+      res.status(403).json({ error: 'forbidden' });
+      return;
+    }
 
     fs.stat(safe.full, (err, st) => {
-      if (err) return res.status(404).json({ error: err.message });
-      if (st.isDirectory()) return res.status(400).json({ error: 'path is a directory' });
+      if (err) {
+        res.status(404).json({ error: err.message });
+        return;
+      }
+      if (st.isDirectory()) {
+        res.status(400).json({ error: 'path is a directory' });
+        return;
+      }
       fs.readFile(safe.full, 'utf8', (err2, data) => {
-        if (err2) return res.status(404).json({ error: err2.message });
+        if (err2) {
+          res.status(404).json({ error: err2.message });
+          return;
+        }
         res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
         res.type('text/plain; charset=utf-8');
         res.send(data);
@@ -633,13 +830,25 @@ function createWorkspaceServer(options = {}) {
 
   app.get('/api/raw', (req, res) => {
     const p = req.query.path;
-    if (!p) return res.status(400).json({ error: 'path query parameter required' });
+    if (!p) {
+      res.status(400).json({ error: 'path query parameter required' });
+      return;
+    }
     const safe = resolveSafe(p);
-    if (!safe) return res.status(403).json({ error: 'forbidden' });
+    if (!safe) {
+      res.status(403).json({ error: 'forbidden' });
+      return;
+    }
 
     fs.stat(safe.full, (err, st) => {
-      if (err) return res.status(404).json({ error: err.message });
-      if (st.isDirectory()) return res.status(400).json({ error: 'path is a directory' });
+      if (err) {
+        res.status(404).json({ error: err.message });
+        return;
+      }
+      if (st.isDirectory()) {
+        res.status(400).json({ error: 'path is a directory' });
+        return;
+      }
       const ext = path.extname(safe.full).toLowerCase();
       res.set('Content-Type', MIME[ext] || 'application/octet-stream');
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -649,20 +858,31 @@ function createWorkspaceServer(options = {}) {
 
   app.get('/api/meta', (req, res) => {
     const p = req.query.path;
-    if (!p) return res.status(400).json({ error: 'path query parameter required' });
+    if (!p) {
+      res.status(400).json({ error: 'path query parameter required' });
+      return;
+    }
     const safe = resolveSafe(p);
-    if (!safe) return res.status(403).json({ error: 'forbidden' });
+    if (!safe) {
+      res.status(403).json({ error: 'forbidden' });
+      return;
+    }
 
     fs.stat(safe.full, (err, st) => {
-      if (err) return res.status(404).json({ error: err.message });
-      let lines = null;
-      let words = null;
+      if (err) {
+        res.status(404).json({ error: err.message });
+        return;
+      }
+      let lines: number | null = null;
+      let words: number | null = null;
       if (!st.isDirectory() && st.size <= MAX_SEARCH_BYTES && TEXT_EXT_RE.test(safe.full)) {
         try {
           const text = fs.readFileSync(safe.full, 'utf8');
           lines = text.length === 0 ? 0 : text.split(/\r?\n/).length;
           words = text.trim() ? text.trim().split(/\s+/).length : 0;
-        } catch (_) {}
+        } catch {
+          /* ignore */
+        }
       }
       res.set('Cache-Control', 'no-cache');
       res.json({
@@ -678,7 +898,7 @@ function createWorkspaceServer(options = {}) {
 
   app.get('/api/search', (req, res) => {
     const rawQ = String(req.query.q || '').trim();
-    const root = req.query.root || '.';
+    const root = String(req.query.root || '.');
     const useRegex = req.query.regex === '1' || req.query.regex === 'true';
     const caseSensitive = req.query.case === '1' || req.query.case === 'true';
     const showHidden = req.query.hidden === '1' || req.query.hidden === 'true';
@@ -688,20 +908,37 @@ function createWorkspaceServer(options = {}) {
       .filter(Boolean);
 
     const safeRoot = resolveSafe(root);
-    if (!rawQ) return res.json({ query: '', results: [] });
-    if (!safeRoot) return res.status(403).json({ error: 'forbidden', results: [] });
+    if (!rawQ) {
+      res.json({ query: '', results: [] });
+      return;
+    }
+    if (!safeRoot) {
+      res.status(403).json({ error: 'forbidden', results: [] });
+      return;
+    }
 
-    let matcher;
+    let matcher: RegExp | null = null;
     if (useRegex) {
       try {
         matcher = new RegExp(rawQ, caseSensitive ? 'g' : 'gi');
       } catch (e) {
-        return res.status(400).json({ error: 'Invalid regular expression: ' + e.message, results: [] });
+        res.status(400).json({
+          error: 'Invalid regular expression: ' + (e instanceof Error ? e.message : String(e)),
+          results: []
+        });
+        return;
       }
     }
 
     const qLower = rawQ.toLowerCase();
-    const results = [];
+    const results: Array<{
+      path: string;
+      line: number;
+      column: number;
+      matchCount: number;
+      snippet: string;
+      matches: Array<{ line: number; column: number; text: string }>;
+    }> = [];
     const MAX_FILES = 80;
     const prefix = safeRoot.rel === '.' ? '' : `${safeRoot.rel}/`;
 
@@ -723,10 +960,10 @@ function createWorkspaceServer(options = {}) {
     for (const item of candidates) {
       if (results.length >= MAX_FILES) break;
       const full = path.join(ROOT, item.path);
-      let content;
+      let content: string;
       try {
         content = fs.readFileSync(full, 'utf8');
-      } catch (_) {
+      } catch {
         continue;
       }
 
@@ -737,14 +974,14 @@ function createWorkspaceServer(options = {}) {
       }
 
       const lines = content.split(/\r?\n/);
-      const matches = [];
+      const matches: Array<{ line: number; column: number; text: string }> = [];
       let totalMatches = 0;
 
       for (let i = 0; i < lines.length; i++) {
         const lineText = lines[i];
         let matched = false;
         let col = 1;
-        if (useRegex) {
+        if (useRegex && matcher) {
           matcher.lastIndex = 0;
           const m = matcher.exec(lineText);
           if (m) {
@@ -794,7 +1031,7 @@ function createWorkspaceServer(options = {}) {
     res.json({ query: rawQ, total: results.length, results });
   });
 
-  app.get('/api/git/status', async (req, res) => {
+  app.get('/api/git/status', async (_req, res) => {
     const status = await computeGitStatus();
     cachedGitStatus = status;
     res.set('Cache-Control', 'no-cache');
@@ -803,13 +1040,20 @@ function createWorkspaceServer(options = {}) {
 
   app.get('/api/git/diff', async (req, res) => {
     const p = req.query.path;
-    if (!p) return res.status(400).json({ error: 'path query parameter required' });
+    if (!p) {
+      res.status(400).json({ error: 'path query parameter required' });
+      return;
+    }
     const safe = resolveSafe(p);
-    if (!safe) return res.status(403).json({ error: 'forbidden' });
+    if (!safe) {
+      res.status(403).json({ error: 'forbidden' });
+      return;
+    }
 
     const status = cachedGitStatus || (await computeGitStatus());
     if (!status.available) {
-      return res.json({ path: safe.rel, available: false, hasDiff: false, status: 'unavailable', diff: '' });
+      res.json({ path: safe.rel, available: false, hasDiff: false, status: 'unavailable', diff: '' });
+      return;
     }
 
     const change = (status.changes || []).find((c) => c.path === safe.rel);
@@ -828,7 +1072,7 @@ function createWorkspaceServer(options = {}) {
           ];
           const body = lines.slice(0, 600).map((l) => `+${l}`);
           const truncated = lines.length > 600;
-          return res.json({
+          res.json({
             path: safe.rel,
             available: true,
             hasDiff: true,
@@ -836,15 +1080,18 @@ function createWorkspaceServer(options = {}) {
             truncated,
             diff: header.concat(body).join('\n')
           });
+          return;
         }
-      } catch (_) {}
+      } catch {
+        /* ignore */
+      }
     }
 
     const diffRes = await execGit(ROOT, ['diff', 'HEAD', '--', safe.rel], 3000, activeGitProcs);
     if (diffRes.ok && diffRes.stdout.trim()) {
       const maxLen = 256 * 1024;
       const truncated = diffRes.stdout.length > maxLen;
-      return res.json({
+      res.json({
         path: safe.rel,
         available: true,
         hasDiff: true,
@@ -852,6 +1099,7 @@ function createWorkspaceServer(options = {}) {
         truncated,
         diff: truncated ? diffRes.stdout.slice(0, maxLen) : diffRes.stdout
       });
+      return;
     }
 
     res.json({
@@ -864,7 +1112,7 @@ function createWorkspaceServer(options = {}) {
     });
   });
 
-  function classifyGraphCluster(filePath) {
+  function classifyGraphCluster(filePath: string): string {
     if (
       filePath.startsWith('chat-export/msg-') ||
       filePath.startsWith('01_content/') ||
@@ -882,7 +1130,7 @@ function createWorkspaceServer(options = {}) {
     return 'root';
   }
 
-  const CLUSTER_META = {
+  const CLUSTER_META: Record<string, { label: string; color: string }> = {
     root: { label: 'Root & Entry', color: '#38bdf8' },
     architecture: { label: 'UEO Architecture', color: '#818cf8' },
     operations: { label: 'Operations', color: '#34d399' },
@@ -893,7 +1141,12 @@ function createWorkspaceServer(options = {}) {
     archive: { label: 'Chat Export', color: '#64748b' }
   };
 
-  function resolveGraphTarget(sourcePath, rawRef, visibleSet, fileByBase) {
+  function resolveGraphTarget(
+    sourcePath: string,
+    rawRef: unknown,
+    visibleSet: Set<string>,
+    fileByBase: Map<string, string[]>
+  ): string | null {
     if (!rawRef) return null;
     let cleaned = String(rawRef).trim().replace(/^["'`<]+|["'`>]+$/g, '');
     cleaned = cleaned.split('#')[0].split('?')[0].trim();
@@ -906,18 +1159,21 @@ function createWorkspaceServer(options = {}) {
     }
 
     const sourceDir = sourcePath.includes('/') ? sourcePath.split('/').slice(0, -1).join('/') : '';
-    const normalizeRel = (base, rel) => {
+    const normalizeRel = (base: string, rel: string): string => {
       const parts = (base ? base.split('/') : []).concat(rel.split('/'));
-      const out = [];
+      const out: string[] = [];
       for (const seg of parts) {
         if (!seg || seg === '.') continue;
-        if (seg === '..') { out.pop(); continue; }
+        if (seg === '..') {
+          out.pop();
+          continue;
+        }
         out.push(seg);
       }
       return out.join('/');
     };
 
-    const candidates = [];
+    const candidates: string[] = [];
     const relCandidate = normalizeRel(sourceDir, cleaned);
     if (relCandidate) {
       candidates.push(relCandidate);
@@ -940,7 +1196,7 @@ function createWorkspaceServer(options = {}) {
 
     // Fallback: match scoped subpath or unique basename inside repo
     const suffix = '/' + rootCandidate;
-    const suffixMatches = [];
+    const suffixMatches: string[] = [];
     for (const p of visibleSet) {
       if (p !== sourcePath && p.endsWith(suffix)) suffixMatches.push(p);
     }
@@ -957,12 +1213,20 @@ function createWorkspaceServer(options = {}) {
     return null;
   }
 
-  function buildGraphData({ scope = 'core', showHidden = false, hierarchy = false } = {}) {
+  function buildGraphData(
+    opts: { scope?: 'core' | 'all'; showHidden?: boolean; hierarchy?: boolean } = {}
+  ): GraphData {
+    const scope = opts.scope ?? 'core';
+    const showHidden = opts.showHidden ?? false;
+    const hierarchy = opts.hierarchy ?? false;
     const cacheKey = `${indexVersion}|${scope}|${showHidden ? 1 : 0}|${hierarchy ? 1 : 0}`;
     const cached = graphCache.get(cacheKey);
     if (cached) return cached;
 
-    const included = [];
+    interface IncludedItem extends FileEntry {
+      cluster: string;
+    }
+    const included: IncludedItem[] = [];
     for (const item of fileMap.values()) {
       if (item.dir) continue;
       if (!showHidden && item.hidden) continue;
@@ -973,42 +1237,44 @@ function createWorkspaceServer(options = {}) {
     included.sort((a, b) => a.path.localeCompare(b.path));
 
     const visibleSet = new Set(included.map((i) => i.path));
-    const fileByBase = new Map();
+    const fileByBase = new Map<string, string[]>();
     for (const item of included) {
       if (!fileByBase.has(item.name)) fileByBase.set(item.name, []);
-      fileByBase.get(item.name).push(item.path);
+      fileByBase.get(item.name)!.push(item.path);
     }
 
-    const edgeMap = new Map();
-    const addEdge = (source, target, kind) => {
+    const edgeMap = new Map<string, GraphEdge>();
+    const addEdge = (source: string, target: string, kind: GraphEdgeKind): void => {
       if (!source || !target || source === target) return;
       if (!visibleSet.has(source) || !visibleSet.has(target)) return;
       const key = `${source}->${target}`;
       const existing = edgeMap.get(key);
       // Prefer link > import > ref > contains
-      const rank = { link: 4, import: 3, ref: 2, contains: 1 };
-      if (!existing || (rank[kind] || 0) > (rank[existing.kind] || 0)) {
+      const rank: Record<GraphEdgeKind, number> = { link: 4, import: 3, ref: 2, contains: 1 };
+      if (!existing || rank[kind] > rank[existing.kind]) {
         edgeMap.set(key, { source, target, kind });
       }
     };
 
     const GRAPH_EXT_RE = /\.(md|markdown|mdx|json|jsonc|js|mjs|cjs|ts|tsx|jsx|html|htm|yml|yaml)$/i;
     const MD_LINK_RE = /\[[^\]]*\]\(([^)\s]+)\)/g;
-    const BACKTICK_PATH_RE = /`([A-Za-z0-9_.\-/]+\.(?:md|markdown|json|jsonc|js|mjs|cjs|ts|tsx|jsx|html|htm|yml|yaml)|[A-Za-z0-9_.\-/]+\/)`/g;
-    const CODE_IMPORT_RE = /(?:require\(\s*['"]([^'"]+)['"]\s*\)|from\s+['"]([^'"]+)['"]|href\s*=\s*['"]([^'"]+)['"]|sendFile\([^)]*['"]([^'"]+)['"])/g;
+    const BACKTICK_PATH_RE =
+      /`([A-Za-z0-9_.\-/]+\.(?:md|markdown|json|jsonc|js|mjs|cjs|ts|tsx|jsx|html|htm|yml|yaml)|[A-Za-z0-9_.\-/]+\/)`/g;
+    const CODE_IMPORT_RE =
+      /(?:require\(\s*['"]([^'"]+)['"]\s*\)|from\s+['"]([^'"]+)['"]|href\s*=\s*['"]([^'"]+)['"]|sendFile\([^)]*['"]([^'"]+)['"])/g;
 
     for (const item of included) {
       if (!GRAPH_EXT_RE.test(item.name) || item.size > 512 * 1024) continue;
-      let text;
+      let text: string;
       try {
         text = fs.readFileSync(path.join(ROOT, item.path), 'utf8');
-      } catch (_) {
+      } catch {
         continue;
       }
 
       if (/\.(md|markdown|mdx)$/i.test(item.name)) {
         MD_LINK_RE.lastIndex = 0;
-        let m;
+        let m: RegExpExecArray | null;
         while ((m = MD_LINK_RE.exec(text)) !== null) {
           const t = resolveGraphTarget(item.path, m[1], visibleSet, fileByBase);
           if (t) addEdge(item.path, t, 'link');
@@ -1016,7 +1282,7 @@ function createWorkspaceServer(options = {}) {
       }
 
       BACKTICK_PATH_RE.lastIndex = 0;
-      let b;
+      let b: RegExpExecArray | null;
       while ((b = BACKTICK_PATH_RE.exec(text)) !== null) {
         const t = resolveGraphTarget(item.path, b[1], visibleSet, fileByBase);
         if (t) addEdge(item.path, t, 'ref');
@@ -1024,21 +1290,24 @@ function createWorkspaceServer(options = {}) {
 
       if (/\.(js|mjs|cjs|ts|tsx|jsx|html|htm|json)$/i.test(item.name)) {
         CODE_IMPORT_RE.lastIndex = 0;
-        let c;
+        let c: RegExpExecArray | null;
         while ((c = CODE_IMPORT_RE.exec(text)) !== null) {
           const raw = c[1] || c[2] || c[3] || c[4];
           const t = resolveGraphTarget(item.path, raw, visibleSet, fileByBase);
           if (t) addEdge(item.path, t, 'import');
         }
-        if (item.path.endsWith('workspace-brain/server/server.js')) {
+        if (item.path.endsWith('workspace-brain/server/server.js') || item.path.endsWith('workspace-brain/server/server.ts')) {
           const uiFile = 'docs/operations/universal-engineering-orchestration/workspace-brain/server/public/index.html';
           if (visibleSet.has(uiFile)) addEdge(item.path, uiFile, 'import');
         }
         if (item.path.endsWith('workspace-brain/server/package.json')) {
           for (const scriptTarget of [
             'docs/operations/universal-engineering-orchestration/workspace-brain/server/server.js',
+            'docs/operations/universal-engineering-orchestration/workspace-brain/server/server.ts',
             'docs/operations/universal-engineering-orchestration/workspace-brain/server/test-api.js',
-            'docs/operations/universal-engineering-orchestration/workspace-brain/server/test-ui.js'
+            'docs/operations/universal-engineering-orchestration/workspace-brain/server/test-api.ts',
+            'docs/operations/universal-engineering-orchestration/workspace-brain/server/test-ui.js',
+            'docs/operations/universal-engineering-orchestration/workspace-brain/server/test-ui.ts'
           ]) {
             if (visibleSet.has(scriptTarget)) addEdge(item.path, scriptTarget, 'ref');
           }
@@ -1064,20 +1333,20 @@ function createWorkspaceServer(options = {}) {
     }
 
     const edges = [...edgeMap.values()];
-    const inDeg = new Map();
-    const outDeg = new Map();
+    const inDeg = new Map<string, number>();
+    const outDeg = new Map<string, number>();
     for (const e of edges) {
       outDeg.set(e.source, (outDeg.get(e.source) || 0) + 1);
       inDeg.set(e.target, (inDeg.get(e.target) || 0) + 1);
     }
 
-    const gitMap = new Map();
+    const gitMap = new Map<string, string>();
     if (cachedGitStatus && cachedGitStatus.available && Array.isArray(cachedGitStatus.changes)) {
       for (const ch of cachedGitStatus.changes) gitMap.set(ch.path, ch.label);
     }
 
-    const clusterCounts = new Map();
-    const nodes = included.map((item) => {
+    const clusterCounts = new Map<string, number>();
+    const nodes: GraphNode[] = included.map((item) => {
       clusterCounts.set(item.cluster, (clusterCounts.get(item.cluster) || 0) + 1);
       const inCount = inDeg.get(item.path) || 0;
       const outCount = outDeg.get(item.path) || 0;
@@ -1096,7 +1365,7 @@ function createWorkspaceServer(options = {}) {
       };
     });
 
-    const clusters = Object.keys(CLUSTER_META)
+    const clusters: GraphCluster[] = Object.keys(CLUSTER_META)
       .filter((id) => (clusterCounts.get(id) || 0) > 0)
       .map((id) => ({
         id,
@@ -1106,7 +1375,7 @@ function createWorkspaceServer(options = {}) {
       }));
 
     const isolatedCount = nodes.filter((n) => n.degree === 0).length;
-    const result = {
+    const result: GraphData = {
       indexVersion,
       scope,
       hierarchy,
@@ -1128,7 +1397,7 @@ function createWorkspaceServer(options = {}) {
 
   app.get('/api/graph', async (req, res) => {
     if (!cachedGitStatus) cachedGitStatus = await computeGitStatus();
-    const scope = req.query.scope === 'all' ? 'all' : 'core';
+    const scope: 'core' | 'all' = req.query.scope === 'all' ? 'all' : 'core';
     const showHidden = req.query.hidden === '1' || req.query.hidden === 'true';
     const hierarchy = req.query.hierarchy === '1' || req.query.hierarchy === 'true';
     const data = buildGraphData({ scope, showHidden, hierarchy });
@@ -1136,9 +1405,9 @@ function createWorkspaceServer(options = {}) {
     res.json(data);
   });
 
-  app.get('/api/overview', async (req, res) => {
-    const extCounts = new Map();
-    const visibleFiles = [];
+  app.get('/api/overview', async (_req, res) => {
+    const extCounts = new Map<string, number>();
+    const visibleFiles: FileEntry[] = [];
 
     for (const item of fileMap.values()) {
       if (item.dir) continue;
@@ -1159,7 +1428,7 @@ function createWorkspaceServer(options = {}) {
       .map(([ext, count]) => ({ ext, count }));
 
     const allPaths = [...fileMap.keys()];
-    const countPrefix = (prefix, suffix = '.md') =>
+    const countPrefix = (prefix: string, suffix: string): number =>
       allPaths.filter((p) => p.startsWith(prefix) && (!suffix || p.endsWith(suffix))).length;
 
     const ueo = {
@@ -1219,7 +1488,7 @@ function createWorkspaceServer(options = {}) {
     });
   });
 
-  app.get('/api/health', (req, res) => {
+  app.get('/api/health', (_req, res) => {
     const indexedFiles = [...fileMap.values()].filter((i) => !i.dir && !i.hidden).length;
     res.set('Cache-Control', 'no-cache');
     res.json({
@@ -1238,37 +1507,53 @@ function createWorkspaceServer(options = {}) {
     res.status(404).json({ error: `Unknown API endpoint: ${req.method} ${req.originalUrl}` });
   });
 
-  app.get('*', (req, res) => {
+  app.get('*', (_req, res) => {
     res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+    res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
   });
 
   const server = http.createServer(app);
-  const ready = new Promise((resolve, reject) => {
+  const ready = new Promise<Server>((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, () => resolve(server));
   });
 
-  function close() {
+  function close(): Promise<void> {
     closed = true;
     clearInterval(heartbeatInterval);
     if (gitBroadcastTimer) clearTimeout(gitBroadcastTimer);
     for (const timer of pendingFsTimers.values()) clearTimeout(timer);
     pendingFsTimers.clear();
     for (const proc of activeGitProcs) {
-      try { proc.kill(); } catch (_) {}
+      try {
+        proc.kill();
+      } catch {
+        /* ignore */
+      }
     }
     activeGitProcs.clear();
     if (watcher) {
-      try { watcher.close(); } catch (_) {}
+      try {
+        watcher.close();
+      } catch {
+        /* ignore */
+      }
       watcher = null;
     }
     if (gitWatcher) {
-      try { gitWatcher.close(); } catch (_) {}
+      try {
+        gitWatcher.close();
+      } catch {
+        /* ignore */
+      }
       gitWatcher = null;
     }
     for (const client of sseClients) {
-      try { client.res.end(); } catch (_) {}
+      try {
+        client.res.end();
+      } catch {
+        /* ignore */
+      }
     }
     sseClients.clear();
     return new Promise((resolve) => server.close(() => resolve()));
@@ -1277,18 +1562,20 @@ function createWorkspaceServer(options = {}) {
   return { app, server, ready, close };
 }
 
+// ---------------------------------------------------------------------------
+// Entrypoint
+// ---------------------------------------------------------------------------
+
 if (require.main === module) {
   const instance = createWorkspaceServer();
   instance.ready
     .then((srv) => {
       const addr = srv.address();
-      const port = addr && typeof addr === 'object' ? addr.port : 3000;
-      console.log(`Workspace Brain web running on http://localhost:${port}`);
+      const boundPort = addr && typeof addr === 'object' ? addr.port : 3000;
+      console.log(`Workspace Brain web running on http://localhost:${boundPort}`);
     })
     .catch((err) => {
       console.error('Failed to start Workspace Brain server:', err);
       process.exit(1);
     });
 }
-
-module.exports = { createWorkspaceServer };

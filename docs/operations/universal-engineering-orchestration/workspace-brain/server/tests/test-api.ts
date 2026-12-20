@@ -1,27 +1,37 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const http = require('node:http');
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import { createWorkspaceServer, WorkspaceServerInstance } from '../src/server';
 
-const { createWorkspaceServer } = require('./server');
+const REPO_ROOT = path.resolve(__dirname, '..', '..', '..', '..', '..', '..');
 
-const REPO_ROOT = path.resolve(__dirname, '../../../../..');
+interface TestApp {
+  baseUrl: string;
+  close: () => Promise<void>;
+}
 
-async function startTestServer(rootDir) {
+interface SSEConnection {
+  events: Array<{ event: string; data: unknown }>;
+  close: () => void;
+}
+
+async function startTestServer(rootDir: string): Promise<TestApp> {
   const srv = createWorkspaceServer({ rootDir, port: 0, watch: true });
   await srv.ready;
   const addr = srv.server.address();
+  if (!addr || typeof addr === 'string') throw new Error('unexpected server address');
   return {
     baseUrl: `http://127.0.0.1:${addr.port}`,
     close: () => srv.close()
   };
 }
 
-function connectSSE(url) {
+function connectSSE(url: string): Promise<SSEConnection> {
   return new Promise((resolve, reject) => {
-    const events = [];
+    const events: SSEConnection['events'] = [];
     const req = http.get(url, (res) => {
       if (res.statusCode !== 200) {
         reject(new Error(`SSE unexpected status ${res.statusCode}`));
@@ -31,32 +41,43 @@ function connectSSE(url) {
       res.setEncoding('utf8');
       res.on('data', (chunk) => {
         buf += chunk;
-        let idx;
+        let idx: number;
         while ((idx = buf.indexOf('\n\n')) !== -1) {
           const frame = buf.slice(0, idx);
           buf = buf.slice(idx + 2);
           if (!frame || frame.startsWith(':')) continue;
           let eventName = 'message';
-          const dataLines = [];
+          const dataLines: string[] = [];
           for (const line of frame.split('\n')) {
             if (line.startsWith('event:')) eventName = line.slice(6).trim();
             else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
           }
-          let data = dataLines.join('\n');
-          try { data = JSON.parse(data); } catch (_) {}
+          let data: unknown = dataLines.join('\n');
+          try {
+            data = JSON.parse(data as string);
+          } catch {
+            /* keep raw */
+          }
           events.push({ event: eventName, data });
         }
       });
       resolve({
         events,
-        close: () => { req.destroy(); res.destroy(); }
+        close: () => {
+          req.destroy();
+          res.destroy();
+        }
       });
     });
     req.on('error', reject);
   });
 }
 
-async function waitForEvent(events, predicate, timeoutMs = 4000) {
+async function waitForEvent(
+  events: SSEConnection['events'],
+  predicate: (e: SSEConnection['events'][number]) => boolean,
+  timeoutMs = 4000
+): Promise<SSEConnection['events'][number]> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const found = events.find(predicate);
@@ -71,7 +92,7 @@ test('repo root API: health, list, files, overview, search, git, and security', 
   try {
     const healthRes = await fetch(`${app.baseUrl}/api/health`);
     assert.equal(healthRes.status, 200);
-    const health = await healthRes.json();
+    const health = (await healthRes.json()) as { ok: boolean; root: string; indexedFiles: number };
     assert.equal(health.ok, true);
     assert.equal(health.root, REPO_ROOT);
     assert.equal(typeof health.indexedFiles, 'number');
@@ -83,39 +104,49 @@ test('repo root API: health, list, files, overview, search, git, and security', 
 
     const listRes = await fetch(`${app.baseUrl}/api/list?dir=.`);
     assert.equal(listRes.status, 200);
-    const list = await listRes.json();
+    const list = (await listRes.json()) as Array<{ name: string; dir: boolean }>;
     assert.equal(list.length, expectedTopCount);
     assert.equal(list[0].dir, true);
 
     const hiddenRes = await fetch(`${app.baseUrl}/api/list?dir=.&hidden=1`);
     assert.equal(hiddenRes.status, 200);
-    const hiddenList = await hiddenRes.json();
+    const hiddenList = (await hiddenRes.json()) as Array<{ name: string; dir: boolean }>;
     assert.ok(hiddenList.some((e) => e.name === '.agents' && e.dir));
     assert.ok(!hiddenList.some((e) => e.name === '.git'));
 
     const filesRes = await fetch(`${app.baseUrl}/api/files`);
     assert.equal(filesRes.status, 200);
-    const filesPayload = await filesRes.json();
+    const filesPayload = (await filesRes.json()) as { files: Array<{ path: string }> };
     assert.ok(Array.isArray(filesPayload.files));
     assert.ok(filesPayload.files.some((f) => f.path === 'docs/architecture/universal-engineering-orchestration/README.md'));
 
     const overviewRes = await fetch(`${app.baseUrl}/api/overview`);
     assert.equal(overviewRes.status, 200);
-    const overview = await overviewRes.json();
+    const overview = (await overviewRes.json()) as {
+      stats: { totalFiles: number };
+      recentFiles: unknown[];
+      ueo: { architectureDocs: number };
+    };
     assert.ok(overview.stats.totalFiles >= 50);
     assert.ok(Array.isArray(overview.recentFiles) && overview.recentFiles.length > 0);
     assert.ok(overview.ueo.architectureDocs >= 13);
 
     const searchRes = await fetch(`${app.baseUrl}/api/search?q=universal`);
     assert.equal(searchRes.status, 200);
-    const search = await searchRes.json();
+    const search = (await searchRes.json()) as {
+      results: Array<{ line: number; matchCount: number }>;
+    };
     assert.ok(search.results.length > 0);
     assert.equal(typeof search.results[0].line, 'number');
     assert.ok(search.results[0].matchCount >= 1);
 
     const gitRes = await fetch(`${app.baseUrl}/api/git/status`);
     assert.equal(gitRes.status, 200);
-    const git = await gitRes.json();
+    const git = (await gitRes.json()) as {
+      available: boolean;
+      branch: string;
+      commits: unknown[];
+    };
     assert.equal(git.available, true);
     assert.ok(typeof git.branch === 'string' && git.branch.length > 0);
     assert.ok(Array.isArray(git.commits) && git.commits.length > 0);
@@ -135,7 +166,7 @@ test('repo root API: health, list, files, overview, search, git, and security', 
 
     const metaRes = await fetch(`${app.baseUrl}/api/meta?path=README.md`);
     assert.equal(metaRes.status, 200);
-    const meta = await metaRes.json();
+    const meta = (await metaRes.json()) as { lines: number; words: number };
     assert.ok(meta.lines > 10 && meta.words > 20);
 
     const badRegexRes = await fetch(`${app.baseUrl}/api/search?q=(unclosed&regex=1`);
@@ -143,15 +174,18 @@ test('repo root API: health, list, files, overview, search, git, and security', 
 
     const unknownApiRes = await fetch(`${app.baseUrl}/api/does-not-exist`);
     assert.equal(unknownApiRes.status, 404);
-    const unknownApiJson = await unknownApiRes.json();
+    const unknownApiJson = (await unknownApiRes.json()) as { error?: string };
     assert.ok(unknownApiJson.error);
 
     const recentListRes = await fetch(`${app.baseUrl}/api/list?dir=.&sort=recent`);
     assert.equal(recentListRes.status, 200);
-    const recentList = await recentListRes.json();
+    const recentList = (await recentListRes.json()) as Array<{ dir: boolean; mtime: number | null }>;
     const recentFiles = recentList.filter((x) => !x.dir);
     for (let i = 1; i < recentFiles.length; i++) {
-      assert.ok((recentFiles[i - 1].mtime || 0) >= (recentFiles[i].mtime || 0), 'Files must be sorted by descending mtime when sort=recent');
+      assert.ok(
+        (recentFiles[i - 1].mtime || 0) >= (recentFiles[i].mtime || 0),
+        'Files must be sorted by descending mtime when sort=recent'
+      );
     }
 
     const diffTravRes = await fetch(`${app.baseUrl}/api/git/diff?path=../../etc/passwd`);
@@ -160,7 +194,12 @@ test('repo root API: health, list, files, overview, search, git, and security', 
     // Relationship graph API checks
     const graphRes = await fetch(`${app.baseUrl}/api/graph`);
     assert.equal(graphRes.status, 200);
-    const graph = await graphRes.json();
+    const graph = (await graphRes.json()) as {
+      scope: string;
+      nodes: unknown[];
+      edges: Array<{ source: string; target: string }>;
+      clusters: unknown[];
+    };
     assert.equal(graph.scope, 'core');
     assert.ok(Array.isArray(graph.nodes) && graph.nodes.length >= 25);
     assert.ok(Array.isArray(graph.edges) && graph.edges.length >= 15);
@@ -180,7 +219,7 @@ test('repo root API: health, list, files, overview, search, git, and security', 
 
     const allGraphRes = await fetch(`${app.baseUrl}/api/graph?scope=all&hidden=1`);
     assert.equal(allGraphRes.status, 200);
-    const allGraph = await allGraphRes.json();
+    const allGraph = (await allGraphRes.json()) as { nodes: unknown[] };
     assert.ok(allGraph.nodes.length > graph.nodes.length, 'scope=all&hidden=1 must include archive and hidden nodes');
   } finally {
     await app.close();
@@ -191,12 +230,12 @@ test('sandbox live updates: SSE emits create, modify, delete events and degraded
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-live-test-'));
   fs.writeFileSync(path.join(tmpDir, 'README.md'), '# Initial\nLine 1\n', 'utf8');
   const app = await startTestServer(tmpDir);
-  let sse = null;
+  let sse: SSEConnection | null = null;
   try {
     // Degraded non-git directory check
     const gitRes = await fetch(`${app.baseUrl}/api/git/status`);
     assert.equal(gitRes.status, 200);
-    const git = await gitRes.json();
+    const git = (await gitRes.json()) as { available: boolean };
     assert.equal(git.available, false);
 
     sse = await connectSSE(`${app.baseUrl}/api/events`);
@@ -207,11 +246,16 @@ test('sandbox live updates: SSE emits create, modify, delete events and degraded
     fs.writeFileSync(liveFile, '# Live Note\nSee [Initial](README.md).\n', 'utf8');
     const createdEvt = await waitForEvent(
       sse.events,
-      (e) => e.event === 'fs-change' && e.data && e.data.path === 'live-note.md' && e.data.kind === 'create'
+      (e) =>
+        e.event === 'fs-change' &&
+        (e.data as { path?: string; kind?: string })?.path === 'live-note.md' &&
+        (e.data as { kind?: string })?.kind === 'create'
     );
-    assert.equal(createdEvt.data.exists, true);
+    assert.equal((createdEvt.data as { exists: boolean }).exists, true);
 
-    const g1 = await (await fetch(`${app.baseUrl}/api/graph`)).json();
+    const g1 = (await (await fetch(`${app.baseUrl}/api/graph`)).json()) as {
+      edges: Array<{ source: string; target: string }>;
+    };
     assert.ok(
       g1.edges.some((e) => e.source === 'live-note.md' && e.target === 'README.md'),
       'Expected /api/graph to include new live-note.md -> README.md edge'
@@ -222,11 +266,16 @@ test('sandbox live updates: SSE emits create, modify, delete events and degraded
     fs.writeFileSync(liveFile, '# Live Note\nVersion 2 (link removed)\n', 'utf8');
     const modEvt = await waitForEvent(
       sse.events,
-      (e) => e.event === 'fs-change' && e.data && e.data.path === 'live-note.md' && e.data.kind === 'modify'
+      (e) =>
+        e.event === 'fs-change' &&
+        (e.data as { path?: string; kind?: string })?.path === 'live-note.md' &&
+        (e.data as { kind?: string })?.kind === 'modify'
     );
-    assert.equal(modEvt.data.exists, true);
+    assert.equal((modEvt.data as { exists: boolean }).exists, true);
 
-    const g2 = await (await fetch(`${app.baseUrl}/api/graph`)).json();
+    const g2 = (await (await fetch(`${app.baseUrl}/api/graph`)).json()) as {
+      edges: Array<{ source: string; target: string }>;
+    };
     assert.equal(
       g2.edges.some((e) => e.source === 'live-note.md' && e.target === 'README.md'),
       false,
@@ -238,9 +287,12 @@ test('sandbox live updates: SSE emits create, modify, delete events and degraded
     fs.unlinkSync(liveFile);
     const delEvt = await waitForEvent(
       sse.events,
-      (e) => e.event === 'fs-change' && e.data && e.data.path === 'live-note.md' && e.data.kind === 'delete'
+      (e) =>
+        e.event === 'fs-change' &&
+        (e.data as { path?: string; kind?: string })?.path === 'live-note.md' &&
+        (e.data as { kind?: string })?.kind === 'delete'
     );
-    assert.equal(delEvt.data.exists, false);
+    assert.equal((delEvt.data as { exists: boolean }).exists, false);
   } finally {
     if (sse) sse.close();
     await app.close();
