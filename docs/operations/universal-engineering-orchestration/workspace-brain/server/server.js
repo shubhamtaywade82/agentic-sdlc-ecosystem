@@ -7,7 +7,15 @@ const ROOT = path.resolve(__dirname, '../../../../..');
 
 const EXCLUDED = new Set(['node_modules', '.git', '.next', 'dist', 'build', '.cache', 'coverage', '.turbo']);
 
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', etag: true }));
+app.use(express.static(path.join(__dirname, 'public'), {
+  maxAge: '1h',
+  etag: true,
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html')) {
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    }
+  }
+}));
 
 function resolveSafe(rel) {
   if (rel === undefined || rel === null) return ROOT;

@@ -6,6 +6,9 @@
 <title>Workspace Brain (Live)</title>
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0d1117">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css">
 <style>
@@ -50,15 +53,19 @@ a:hover{text-decoration:underline;}
 .sb-controls button:hover{background:var(--line);color:var(--ink);}
 .sb-search{margin:.5rem;padding:.4rem .6rem;border-radius:4px;border:1px solid var(--line);background:#0d1117;color:var(--ink);width:calc(100% - 1rem);}
 .sb-tree{flex:1;overflow:auto;padding:.25rem 0;}
-.sb-tree ul{list-style:none;padding-left:1.1rem;margin:0;}
-.sb-tree li{padding:.15rem .5rem;cursor:pointer;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:.35rem;}
+.sb-tree ul{list-style:none;padding-left:1.1rem;margin:0;position:relative;}
+.sb-tree ul::before{content:'';position:absolute;left:.55rem;top:0;bottom:0;width:1px;background:var(--line);opacity:.5;}
+.sb-tree li{padding:.2rem .5rem;cursor:pointer;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:.4rem;font-size:.85rem;line-height:1.4;}
 .sb-tree li:hover{background:var(--hover);}
-.sb-tree li.selected{background:var(--sel);}
-.sb-tree li .chev{display:inline-block;width:12px;color:var(--muted);font-size:.7rem;flex-shrink:0;}
-.sb-tree li.dir{color:var(--ink);}
+.sb-tree li.selected{background:var(--sel);color:var(--ink);box-shadow:inset 2px 0 0 var(--accent);}
+.sb-tree li.selected .name{color:var(--ink);font-weight:600;}
+.sb-tree li .chev{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;color:var(--muted);flex-shrink:0;transition:transform .15s;}
+.sb-tree li.open .chev{transform:rotate(90deg);}
+.sb-tree li .icon{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;flex-shrink:0;opacity:.8;}
+.sb-tree li.dir{color:var(--ink);font-weight:500;}
 .sb-tree li.file{color:var(--muted);}
 .sb-tree li.hidden{display:none;}
-.sb-tree li .name{overflow:hidden;text-overflow:ellipsis;}
+.sb-tree li .name{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;}
 
 .topbar{padding:.75rem 1.5rem;border-bottom:1px solid var(--line);display:flex;gap:1rem;align-items:center;background:var(--sidebar);flex-wrap:wrap;}
 .topbar .breadcrumb{display:flex;align-items:center;gap:.35rem;font-size:.85rem;color:var(--muted);flex:1;min-width:0;overflow:hidden;}
@@ -71,6 +78,10 @@ a:hover{text-decoration:underline;}
 .topbar .view-toggle button{padding:.35rem .6rem;font-size:.75rem;background:transparent;color:var(--muted);border:1px solid var(--line);}
 .topbar .view-toggle button.active{background:var(--accent);color:#0d1117;border-color:var(--accent);}
 
+.content-header{padding:.75rem 2rem .25rem;border-bottom:1px solid var(--line);background:var(--bg);display:flex;align-items:center;gap:1rem;flex-wrap:wrap;}
+.content-header .ch-name{font-weight:600;color:var(--ink);font-size:.9rem;}
+.content-header .ch-meta{font-size:.75rem;color:var(--muted);}
+.content-header:empty{display:none;padding:0;border:none;}
 .content{flex:1;overflow:auto;padding:2rem;}
 .content-inner{max-width:960px;margin:0 auto;}
 .content h1,.content h2,.content h3,.content h4{scroll-margin-top:1.5rem;}
@@ -158,7 +169,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
 <div class="overlay" id="overlay"></div>
 <div class="app" id="app">
   <aside class="sidebar" id="sidebar" aria-label="File explorer">
-    <div class="sb-header"><span class="logo">📂</span> Explorer</div>
+    <div class="sb-header"><span class="logo">📂</span> <span>Explorer</span><span style="margin-left:auto;font-size:.7rem;color:var(--muted);font-weight:400;">repo root</span></div>
     <div class="sb-controls">
       <button id="expand" type="button">Expand all</button>
       <button id="collapse" type="button">Collapse all</button>
@@ -178,6 +189,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
       <button id="loadBtn" type="button">Load</button>
       <a href="/static/index.html" target="_blank" rel="noopener">Rich guide ↗</a>
     </div>
+    <div class="content-header" id="contentHeader"></div>
     <div class="content" id="content" tabindex="-1" aria-live="polite" aria-busy="false">
       <div class="state" id="stateBox">
         <div class="skeleton" style="width:60%"></div>
@@ -218,11 +230,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
 
   function getPathFromHash(){
     const h = location.hash.replace(/^#\/?/, '');
-    return h ? decodeURIComponent(h) : null;
+    if (h) return decodeURIComponent(h);
+    // Support deep links via pathname: /path/to/file.md
+    const p = location.pathname.replace(/^\/+/, '');
+    if (p && p !== '' && p !== 'index.html') return decodeURIComponent(p);
+    return null;
   }
   function setHash(p){
     const newHash = '#/' + encodeURIComponent(p);
-    if (location.hash !== newHash) history.replaceState(null, '', newHash);
+    const canonical = '/' + newHash;
+    if (location.pathname + location.hash !== canonical) {
+      history.replaceState(null, '', canonical);
+    }
   }
 
   const loadedLangs = new Set();
@@ -253,6 +272,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
     return r.text();
   }
 
+  function fileIconSvg(name){
+    const ext = name.split('.').pop().toLowerCase();
+    const color = { md:'#58a6ff', json:'#d29922', js:'#f0db4f', ts:'#3178c6', html:'#e34f26', css:'#264de4', py:'#3776ab', go:'#00add8', rs:'#dea584' }[ext] || '#8b949e';
+    return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+  }
+
   function fileIcon(name){
     if (name.endsWith('.md') || name.endsWith('.markdown')) return '📝';
     if (name.endsWith('.json')) return '{}';
@@ -274,17 +299,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
 
     const chev = document.createElement('span');
     chev.className = 'chev';
-    chev.textContent = isDir ? '▸' : '';
     chev.setAttribute('aria-hidden', 'true');
+    if (isDir) chev.innerHTML = '<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 1 L8 5 L3 9 Z"/></svg>';
     li.appendChild(chev);
+
+    const icon = document.createElement('span');
+    icon.className = 'icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = isDir
+      ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>'
+      : fileIconSvg(name);
+    li.appendChild(icon);
 
     const nm = document.createElement('span');
     nm.className = 'name';
-    nm.textContent = (isDir ? '' : fileIcon(name) + ' ') + name;
+    nm.textContent = name;
     li.appendChild(nm);
 
     li.dataset.path = fullPath;
     li.dataset.name = name.toLowerCase();
+    li.title = fullPath;
 
     if (isDir){
       li.tabIndex = 0;
@@ -304,23 +338,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
 
   async function toggleNode(li, fullPath){
     const ul = li.querySelector('ul');
-    const chev = li.querySelector('.chev');
     if (ul){
       ul.remove();
-      chev.textContent = '▸';
+      li.classList.remove('open');
       li.setAttribute('aria-expanded', 'false');
       return;
     }
-    chev.textContent = '…';
+    li.classList.add('loading');
     let items;
     try { items = await fetchJSON('/api/list?dir=' + encodeURIComponent(fullPath)); }
-    catch (e){ chev.textContent = '▸'; return; }
+    catch (e){ li.classList.remove('loading'); return; }
+    li.classList.remove('loading');
     const sub = document.createElement('ul');
     for (const it of items){
       sub.appendChild(createNode(it.name, it.dir, it.path));
     }
     li.appendChild(sub);
-    chev.textContent = '▾';
+    li.classList.add('open');
     li.setAttribute('aria-expanded', 'true');
   }
 
@@ -357,28 +391,35 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
   }
 
   async function expandToPath(targetPath){
+    if (!targetPath) return;
     const parts = targetPath.split('/');
-    let container = tree;
     let current = '';
     for (let i = 0; i < parts.length; i++){
       current = current ? current + '/' + parts[i] : parts[i];
-      const li = container.querySelector(':scope > li[data-path="' + cssEscape(current) + '"]') ||
-                 container.querySelector('li[data-path="' + cssEscape(current) + '"]');
+      const escaped = cssEscape(current);
+      let li = tree.querySelector('li[data-path="' + escaped + '"]');
+      if (!li) {
+        // try waiting a tick for DOM update
+        await new Promise(r => setTimeout(r, 50));
+        li = tree.querySelector('li[data-path="' + escaped + '"]');
+      }
       if (!li) break;
-      if (i < parts.length - 1){
-        if (!li.querySelector('ul')) await toggleNode(li, current);
+      if (i < parts.length - 1) {
+        if (!li.querySelector('ul')) {
+          await toggleNode(li, current);
+          // wait for ul to appear
+          await new Promise(r => setTimeout(r, 100));
+        }
       } else {
         $$('#tree li.selected').forEach(x => x.classList.remove('selected'));
         li.classList.add('selected');
+        li.scrollIntoView({ block: 'nearest' });
       }
-      const ul = li.querySelector('ul');
-      if (ul) container = ul;
     }
-    const sel = tree.querySelector('li.selected');
-    if (sel) sel.scrollIntoView({ block: 'nearest' });
   }
 
   function cssEscape(s){ return s.replace(/["\\]/g, '\\$&'); }
+  window.expandToPath = expandToPath;
 
   // ---------- Load doc ----------
   async function loadDoc(p){
@@ -390,6 +431,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
     pathInput.value = p;
     updateBreadcrumb(p);
     showLoading();
+    // fetch metadata for the header
+    let meta = null;
+    try { meta = await fetchJSON('/api/meta?path=' + encodeURIComponent(p)); } catch(_){}
+    const hdr = document.getElementById('contentHeader');
+    if (hdr){
+      const size = meta ? formatBytes(meta.size) : '';
+      const mtime = meta ? new Date(meta.mtime).toLocaleString() : '';
+      hdr.innerHTML = '<span class="ch-name">' + escapeHtml(p.split('/').pop()) + '</span>' +
+        (size ? '<span class="ch-meta">' + escapeHtml(size) + (mtime ? ' · modified ' + escapeHtml(mtime) : '') + '</span>' : '');
+    }
     const ext = p.split('.').pop().toLowerCase();
     const isImg = /\.(png|jpe?g|gif|svg|webp|ico|bmp)$/i.test(p);
     const isMd = /\.(md|markdown|mdx)$/i.test(p);
@@ -411,6 +462,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
         currentRaw = text;
         renderByType(p, text);
       }
+      expandToPath(p).catch(() => {});
     } catch (e){
       showError('Could not load file', e.message, () => loadDoc(p));
     }
@@ -419,6 +471,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
   function showLoading(){
     content.setAttribute('aria-busy', 'true');
     content.innerHTML = '';
+    const hdr = document.getElementById('contentHeader');
+    if (hdr) hdr.innerHTML = '';
     const wrap = document.createElement('div');
     wrap.className = 'content-inner';
     for (let i = 0; i < 6; i++){
@@ -504,6 +558,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
     wrap.innerHTML = html;
     content.setAttribute('aria-busy', 'false');
     content.appendChild(wrap);
+
+    // Intercept relative links in rendered markdown to navigate within the SPA
+    wrap.addEventListener('click', (e) => {
+      const a = e.target.closest('a');
+      if (!a) return;
+      const href = a.getAttribute('href');
+      if (!href) return;
+      if (href.startsWith('http') || href.startsWith('mailto:') || href.startsWith('#') || href.startsWith('//')) return;
+      e.preventDefault();
+      // resolve relative to current file's directory
+      const base = currentPath ? currentPath.split('/').slice(0, -1).join('/') : '';
+      const resolved = resolvePath(base, href);
+      if (resolved) loadDoc(resolved);
+    });
 
     // syntax highlight (lazy-load missing languages)
     if (window.hljs){
@@ -616,7 +684,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
 
     setupScrollSpy(headings);
     content.scrollTop = 0;
-    expandToPath(p).catch(() => {});
   }
 
   function renderJSON(text, p){
@@ -716,6 +783,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
   function escapeHtml(s){
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
+  function resolvePath(base, rel){
+    const parts = (base ? base.split('/') : []).concat(rel.split('/'));
+    const out = [];
+    for (const seg of parts){
+      if (seg === '' || seg === '.') continue;
+      if (seg === '..') { out.pop(); continue; }
+      out.push(seg);
+    }
+    return out.join('/');
+  }
+
+  function formatBytes(b){
+    if (b == null) return '';
+    if (b < 1024) return b + ' B';
+    if (b < 1024*1024) return (b/1024).toFixed(1) + ' KB';
+    return (b/1024/1024).toFixed(1) + ' MB';
+  }
 
   function updateBreadcrumb(p){
     const parts = p.split('/');
@@ -754,12 +838,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
   // ---------- Search ----------
   let searchTimer = null;
   const searchInput = $('#search');
-  searchInput.addEventListener('input', (e) => {
+  searchInput.addEventListener('input', async (e) => {
     const q = e.target.value.trim().toLowerCase();
-    $$('#tree li').forEach((li) => {
-      if (!q){ li.classList.remove('hidden'); return; }
-      const name = li.dataset.name || '';
-      li.classList.toggle('hidden', !name.includes(q));
+    if (!q){
+      $$('#tree li').forEach((li) => li.classList.remove('hidden'));
+      hideSearchResults();
+      return;
+    }
+    // Expand all folders so all files are in the DOM
+    const dirs = [...tree.querySelectorAll('li.dir')];
+    for (const d of dirs){
+      if (!d.querySelector('ul')) await toggleNode(d, d.dataset.path);
+    }
+    const all = [...tree.querySelectorAll('li')];
+    all.forEach((li) => {
+      li.dataset._match = (li.dataset.name || '').includes(q) ? '1' : '0';
+    });
+    const byDepth = all.slice().sort((a,b) => (b.querySelectorAll('li').length - a.querySelectorAll('li').length));
+    for (const li of byDepth){
+      if (li.dataset._match === '1'){ li.classList.remove('hidden'); continue; }
+      const descMatch = [...li.querySelectorAll('li')].some(c => c.dataset._match === '1');
+      li.classList.toggle('hidden', !descMatch);
+    }
+    all.forEach((li) => {
+      if (li.classList.contains('file')){
+        li.classList.toggle('hidden', li.dataset._match !== '1');
+      }
     });
     clearTimeout(searchTimer);
     if (q.length >= 3){
@@ -811,9 +915,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,li:focus-visible{outlin
   });
   $('#collapse').addEventListener('click', () => {
     tree.querySelectorAll('ul ul').forEach((u) => u.remove());
-    tree.querySelectorAll('.chev').forEach((c) => {
-      if (c.parentElement && c.parentElement.classList.contains('dir')) c.textContent = '▸';
-    });
+    tree.querySelectorAll('li.open').forEach((li) => li.classList.remove('open'));
     tree.querySelectorAll('li').forEach((li) => li.setAttribute('aria-expanded', 'false'));
   });
 
