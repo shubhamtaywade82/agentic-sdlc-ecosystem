@@ -224,6 +224,23 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
     })
   );
 
+  // Serve the self-contained visualization pages under /webpages/
+  const webpagesDir = path.join(ROOT, 'webpages');
+  if (fs.existsSync(webpagesDir)) {
+    app.use(
+      '/webpages',
+      express.static(webpagesDir, {
+        maxAge: '1h',
+        etag: true,
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.html')) {
+            res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+          }
+        }
+      })
+    );
+  }
+
   function hasExcludedSegment(relPosix: string): boolean {
     if (!relPosix || relPosix === '.') return false;
     return relPosix.split('/').some((seg) => EXCLUDED.has(seg));
