@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mattpocock/skills — Deep Technical Audit &amp; Integration Playbook</title>
+<meta name="description" content="Verified audit of Matt Pocock's 27 agent skills: invocation tiers, hidden transitive dependencies, the bundled /code-review collision, marketplace pin lag, context-budget lab, bundle builder and a hardened pilot.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/space-grotesk@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/newsreader@5/index.css">
+<style>
+:root{
+--bg:#06080F;--ink:#03050B;--sf:#0C111E;--sf2:#121A2B;--ov:#182238;--ln:#212B42;--ln2:#2C3854;
+--vi:#7A5CFF;--cy:#2FD4FF;--gr:#3DF07A;--am:#FFB020;--rd:#FF3B47;--mg:#FF4FD8;--co:#FF7A5A;
+--tx:#E8EEFC;--wm:#F8F2E7;--mu:#94A2C2;--di:#68759A;--nav:64px;
+--d:'Space Grotesk Variable','Space Grotesk',system-ui,sans-serif;
+--b:'Inter Variable','Inter',system-ui,sans-serif;
+--m:'JetBrains Mono Variable','JetBrains Mono',ui-monospace,monospace;
+--q:'Newsreader Variable',Newsreader,Georgia,serif;
+--sh:0 26px 64px -26px rgba(0,0,0,.9)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--nav) + 16px);scrollbar-gutter:stable}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--b);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body.lock{overflow:hidden}
+h1,h2,h3,h4{font-family:var(--d);font-weight:600;line-height:1.08;margin:0;letter-spacing:-.02em}
+p{margin:0}a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:none}
+ul{margin:0;padding:0;list-style:none}[hidden]{display:none!important}
+::selection{background:rgba(122,92,255,.45);color:#fff}
+*{scrollbar-width:thin;scrollbar-color:var(--vi) rgba(255,255,255,.05)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:rgba(255,255,255,.03)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--vi),#4130a8);border-radius:20px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--cy),var(--vi))}
+.tsc::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--gr),#178a45)}
+.mono{font-family:var(--m)}.wrap{width:min(1280px,100% - 40px);margin-inline:auto}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(95px);opacity:.5;mix-blend-mode:screen}
+.b1{width:62vw;height:62vw;left:-16vw;top:-20vw;background:radial-gradient(circle at 40% 40%,#4b2ff0,transparent 66%);animation:d1 28s ease-in-out infinite}
+.b2{width:50vw;height:50vw;right:-14vw;top:4vh;background:radial-gradient(circle at 50% 50%,#0b6f96,transparent 66%);animation:d2 34s ease-in-out infinite}
+.b3{width:46vw;height:46vw;left:24vw;top:56vh;background:radial-gradient(circle at 50% 50%,#8e1f8a,transparent 68%);opacity:.28;animation:d3 40s ease-in-out infinite}
+@keyframes d1{50%{transform:translate3d(8vw,6vh,0) scale(1.12)}}
+@keyframes d2{50%{transform:translate3d(-7vw,10vh,0) scale(.9)}}
+@keyframes d3{50%{transform:translate3d(5vw,-8vh,0) scale(1.15)}}
+.gridl{position:absolute;inset:0;background-image:linear-gradient(rgba(122,92,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(47,212,255,.06) 1px,transparent 1px);background-size:60px 60px;-webkit-mask-image:radial-gradient(ellipse 90% 62% at 50% 0%,#000 18%,transparent 78%);mask-image:radial-gradient(ellipse 90% 62% at 50% 0%,#000 18%,transparent 78%)}
+.grain{position:absolute;inset:-40%;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gn 6s steps(6) infinite}
+@keyframes gn{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}}
+main,header,footer{position:relative;z-index:1}
+.nav{position:fixed;top:0;left:0;right:0;height:var(--nav);z-index:60;background:rgba(6,8,15,.84);backdrop-filter:blur(16px);border-bottom:1px solid var(--ln)}
+.nav-in{height:var(--nav);display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--m);font-size:13.5px;font-weight:700;white-space:nowrap}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--gr);animation:pl 2.6s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(61,240,122,.6)}70%{box-shadow:0 0 0 9px rgba(61,240,122,0)}100%{box-shadow:0 0 0 0 rgba(61,240,122,0)}}
+.brand small{color:var(--di);font-weight:500}
+.nlinks{display:flex;gap:1px;margin-left:4px}
+.nlinks a{position:relative;padding:8px 9px;font-size:13px;color:var(--mu);border-radius:8px;transition:.2s}
+.nlinks a:hover{color:var(--tx);background:rgba(122,92,255,.13)}
+.nlinks a.active{color:var(--wm)}
+.nlinks a.active::after{content:"";position:absolute;left:9px;right:9px;bottom:2px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--vi),var(--cy))}
+.nright{margin-left:auto;display:flex;align-items:center;gap:8px}
+.kbd{font-family:var(--m);font-size:11px;border:1px solid var(--ln2);background:var(--sf2);padding:2px 6px;border-radius:6px;color:var(--mu)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border-radius:11px;font-size:14px;font-weight:600;background:linear-gradient(120deg,var(--vi),#4f34d6 55%,#1f79c9);color:#fff;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 26px -12px rgba(122,92,255,.9);transition:.2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.gh{background:var(--sf2);color:var(--tx);border-color:var(--ln2);box-shadow:none}
+.btn.gh:hover{border-color:var(--vi);background:var(--ov)}
+.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:9px}
+.btn.gn{background:linear-gradient(120deg,#2fd472,#0f9d55)}
+.btn.rd{background:linear-gradient(120deg,#ff5a63,#c81f2a)}
+.ib{width:35px;height:35px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--ln2);background:var(--sf2);color:var(--mu);transition:.2s}
+.ib:hover{color:var(--tx);border-color:var(--vi)}
+.burger{display:none}
+.prog{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--gr),var(--cy),var(--vi),var(--mg))}
+.mmenu{display:none;position:fixed;top:var(--nav);left:0;right:0;z-index:59;background:rgba(8,11,20,.99);border-bottom:1px solid var(--ln);padding:10px 20px 16px}
+.mmenu.open{display:block}
+.mmenu a{display:block;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.05);font-family:var(--d);font-size:17px}
+section{padding:78px 0;position:relative}
+.shead{display:flex;align-items:flex-end;gap:20px;margin-bottom:28px;flex-wrap:wrap}
+.snum{font-family:var(--m);font-size:12px;color:var(--vi);border:1px solid var(--ln2);border-radius:8px;padding:5px 9px;background:var(--sf)}
+.shead h2{font-size:clamp(26px,3.4vw,41px)}
+.lede{color:var(--mu);max-width:64ch;font-size:15.5px}
+.kick{font-family:var(--m);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--cy);margin-bottom:9px}
+.card{background:linear-gradient(160deg,var(--sf),#090E1A);border:1px solid var(--ln);border-radius:16px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--m);font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--ln2);color:var(--mu)}
+.dotc{width:7px;height:7px;border-radius:50%;flex:none;background:var(--accent,var(--vi))}
+.reveal.pre{opacity:0;transform:translateY(18px)}
+.reveal.in{opacity:1;transform:none;transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.hero{padding-top:calc(var(--nav) + 58px);padding-bottom:48px}
+.hgrid{display:grid;grid-template-columns:1.08fr .92fr;gap:44px;align-items:center}
+.hero h1{font-size:clamp(36px,5.4vw,66px);letter-spacing:-.035em}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--gr),var(--cy) 42%,var(--vi) 78%,var(--mg));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .sub{color:var(--mu);font-size:17.5px;max-width:60ch;margin-top:18px}
+.hcta{display:flex;gap:11px;margin-top:24px;flex-wrap:wrap}
+.stats{display:flex;gap:22px;margin-top:28px;flex-wrap:wrap}
+.stat b{display:block;font-family:var(--d);font-size:25px;color:var(--wm)}
+.stat span{font-family:var(--m);font-size:10.5px;color:var(--di);text-transform:uppercase;letter-spacing:.12em}
+.verdict{border-radius:18px;border:1px solid var(--ln2);background:linear-gradient(165deg,#0B1120,#070A13);box-shadow:var(--sh);overflow:hidden;position:relative}
+.verdict::before{content:"";position:absolute;inset:-1px;border-radius:18px;padding:1px;background:linear-gradient(140deg,rgba(61,240,122,.55),transparent 42%,rgba(122,92,255,.6));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.vhead{display:flex;align-items:center;gap:9px;padding:11px 15px;border-bottom:1px solid var(--ln);background:rgba(255,255,255,.02);font-family:var(--m);font-size:11.5px;color:var(--di)}
+.vbody{padding:17px}
+.vrow{display:flex;gap:11px;padding:9px 0;border-bottom:1px dashed rgba(255,255,255,.06);font-size:13.6px}
+.vrow:last-child{border:none}
+.vrow .ic{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:11px;flex:none;font-family:var(--m)}
+.ic.ok{background:rgba(61,240,122,.16);color:var(--gr)}
+.ic.no{background:rgba(255,59,71,.16);color:var(--rd)}
+.ic.warn{background:rgba(255,176,32,.16);color:var(--am)}
+.vrow b{color:var(--wm);font-weight:600}
+.vrow span{color:var(--mu)}
+.float{position:absolute;border-radius:13px;border:1px solid var(--ln2);background:var(--sf2);padding:8px 11px;font-family:var(--m);font-size:11px;box-shadow:var(--sh);z-index:2}
+.f1{right:-10px;top:-22px;color:var(--am);animation:bob 7s ease-in-out infinite}
+.f2{left:-16px;bottom:-20px;color:var(--gr);animation:bob 9s ease-in-out infinite reverse}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.corr{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cx{padding:19px;position:relative;overflow:hidden;transition:.26s;border-top:3px solid var(--accent)}
+.cx:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 20px 44px -28px var(--accent)}
+.cx::after{content:"";position:absolute;right:-46px;top:-46px;width:150px;height:150px;border-radius:50%;background:var(--accent);opacity:.12;filter:blur(36px)}
+.cx .n{font-family:var(--m);font-size:11px;color:var(--accent);letter-spacing:.1em}
+.cx h3{font-size:18.5px;margin:8px 0 11px}
+.claim{font-size:13.2px;color:var(--di);border-left:2px solid var(--ln2);padding-left:11px;margin-bottom:11px}
+.claim s{color:#7b86a6}
+.verif{font-size:13.7px;color:var(--mu)}
+.verif b{color:var(--wm)}
+.ref{display:inline-flex;font-family:var(--m);font-size:10.5px;color:var(--cy);border:1px solid var(--ln2);border-radius:6px;padding:2px 7px;margin-top:11px;background:rgba(47,212,255,.06)}
+.tiers{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.tier{padding:18px;border-left:4px solid var(--accent)}
+.tier h3{font-size:19px;margin-bottom:6px}
+.tier .cnt{font-family:var(--m);font-size:11px;color:var(--accent);letter-spacing:.1em;text-transform:uppercase}
+.tier p{font-size:13.6px;color:var(--mu);margin:8px 0 11px}
+.pill{display:inline-block;font-family:var(--m);font-size:11.3px;padding:3px 8px;border-radius:7px;border:1px solid var(--ln2);background:var(--sf2);color:var(--tx);margin:0 4px 4px 0}
+.pill.u{border-color:rgba(122,92,255,.5)}
+.pill.m{border-color:rgba(47,212,255,.45)}
+.lab{display:grid;grid-template-columns:1fr 320px;gap:16px}
+.labout{padding:18px;display:flex;flex-direction:column;gap:14px}
+.gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gauge{padding:13px;border-radius:13px;border:1px solid var(--ln);background:rgba(255,255,255,.02)}
+.gauge b{display:block;font-family:var(--d);font-size:26px;color:var(--wm);line-height:1.1}
+.gauge span{font-family:var(--m);font-size:10px;color:var(--di);text-transform:uppercase;letter-spacing:.1em}
+.gauge.bad b{color:var(--rd)}.gauge.warn b{color:var(--am)}.gauge.good b{color:var(--gr)}
+.stack{height:26px;border-radius:8px;overflow:hidden;display:flex;border:1px solid var(--ln2);background:var(--ink)}
+.stack i{display:block;height:100%;transition:width .35s ease}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--m);font-size:11px;color:var(--mu)}
+.legend div{display:flex;align-items:center;gap:6px}
+.sw{width:11px;height:11px;border-radius:3px}
+.labctl{padding:16px;display:flex;flex-direction:column;gap:11px;align-self:start}
+.labctl h4{font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cy);font-weight:500}
+.fld{display:flex;flex-direction:column;gap:5px}
+.fl{display:flex;justify-content:space-between;font-family:var(--m);font-size:11px;color:var(--mu)}
+.fl b{color:var(--wm);font-weight:500}
+.rng{-webkit-appearance:none;appearance:none;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--vi),var(--cy));outline:none;width:100%}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--wm);border:2px solid var(--vi);cursor:pointer;box-shadow:0 0 9px rgba(122,92,255,.8)}
+.rng::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--wm);border:2px solid var(--vi);cursor:pointer}
+.sel{background:var(--sf2);border:1px solid var(--ln2);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--tx);width:100%}
+.sel:focus{outline:2px solid rgba(122,92,255,.5)}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.8px;color:var(--mu)}
+.tsw{width:40px;height:22px;border-radius:999px;background:var(--sf2);border:1px solid var(--ln2);position:relative;transition:.2s;flex:none}
+.tsw i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--di);transition:.2s}
+.tsw.on{background:rgba(61,240,122,.22);border-color:var(--gr)}
+.tsw.on i{left:20px;background:var(--gr)}
+.note{display:flex;gap:10px;padding:11px 13px;border-radius:12px;font-size:13.4px;border:1px solid var(--ln2);background:rgba(255,176,32,.07);color:#ffe3b3}
+.note.info{background:rgba(47,212,255,.07);color:#c9ecff}
+.note.bad{background:rgba(255,59,71,.08);color:#ffd2d5}
+.note.ok{background:rgba(61,240,122,.07);color:#c9f7dc}
+.note b{color:var(--wm)}
+.tbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:13px;margin-bottom:12px}
+.search{flex:1;min-width:220px;display:flex;align-items:center;gap:9px;background:var(--ink);border:1px solid var(--ln2);border-radius:11px;padding:9px 12px}
+.search input{flex:1;background:none;border:none;outline:none;font-size:14px;min-width:0}
+.search input::placeholder{color:var(--di)}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{font-family:var(--m);font-size:11.3px;padding:6px 11px;border-radius:999px;border:1px solid var(--ln2);color:var(--mu);background:var(--sf2);transition:.18s;display:inline-flex;gap:7px;align-items:center}
+.chip:hover{color:var(--tx);border-color:var(--vi)}
+.chip.on{color:#fff;border-color:transparent;background:linear-gradient(100deg,var(--vi),#3565d0)}
+.seg{display:inline-flex;border:1px solid var(--ln2);border-radius:10px;overflow:hidden;background:var(--sf2)}
+.seg button{padding:7px 11px;font-size:12.3px;color:var(--mu)}
+.seg button.on{background:var(--ov);color:var(--wm)}
+.grid-sk{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;align-items:start}
+.grid-sk.list{grid-template-columns:1fr}
+.sk{padding:14px;position:relative;transition:.24s;border-left:3px solid var(--accent)}
+.sk:hover{border-color:var(--accent);box-shadow:0 18px 40px -30px var(--accent)}
+.sk[open]{background:linear-gradient(160deg,#101728,#090E1A)}
+.sk summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:8px}
+.sk summary::-webkit-details-marker{display:none}
+.sk summary:focus-visible{outline:2px solid var(--cy);outline-offset:4px;border-radius:8px}
+.sktop{display:flex;align-items:center;gap:8px}
+.sk .nm{font-family:var(--m);font-size:14px;font-weight:600;color:var(--wm);word-break:break-word}
+.blurb{font-size:13.2px;color:var(--mu);display:block}
+.skfoot{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.tier-b{font-family:var(--m);font-size:9.5px;padding:2px 6px;border-radius:5px;letter-spacing:.06em;text-transform:uppercase;flex:none}
+.tier-b.u{background:rgba(122,92,255,.18);color:#b9a6ff}
+.tier-b.m{background:rgba(47,212,255,.16);color:var(--cy)}
+.skbody{margin-top:11px;padding-top:11px;border-top:1px dashed var(--ln2);animation:lin .3s ease both}
+@keyframes lin{from{opacity:0;transform:translateY(5px)}}
+.skbody p{font-size:13.2px;color:var(--mu);margin-bottom:8px}
+.skbody .use b,.skbody .dep b{color:var(--cy);font-family:var(--m);font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;display:block;margin-bottom:2px}
+.dep code{font-family:var(--m);font-size:11.5px;color:var(--am)}
+.grid-sk.list .sk summary{flex-direction:row;align-items:center;gap:15px}
+.grid-sk.list .sktop{min-width:250px}.grid-sk.list .blurb{flex:1}
+.empty{padding:42px;text-align:center;color:var(--mu)}
+.count{font-family:var(--m);font-size:12px;color:var(--di)}
+.gwrap{display:grid;grid-template-columns:1fr 300px;gap:16px}
+.cbox{position:relative;border-radius:16px;border:1px solid var(--ln);background:radial-gradient(ellipse at 50% 40%,#0B1220,#04070E 72%);overflow:hidden;height:520px}
+#gcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#gcv.grab{cursor:grabbing}
+.poster{position:absolute;inset:0;width:100%;height:100%}
+.gtip{position:absolute;pointer-events:none;padding:8px 11px;border-radius:10px;background:rgba(6,9,17,.97);border:1px solid var(--ln2);font-size:12px;max-width:240px;opacity:0;transition:opacity .15s;z-index:3}
+.gtip b{font-family:var(--m);display:block;color:var(--wm);font-size:12.5px}
+.gtip span{color:var(--mu);font-size:11.5px}
+.ghint{position:absolute;left:12px;bottom:10px;font-family:var(--m);font-size:10.3px;color:var(--di);background:rgba(4,7,14,.75);padding:4px 8px;border-radius:7px;border:1px solid var(--ln)}
+.gleg{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:5px;background:rgba(4,7,14,.76);border:1px solid var(--ln);border-radius:10px;padding:9px 11px}
+.gleg div{display:flex;align-items:center;gap:7px;font-family:var(--m);font-size:10.3px;color:var(--mu)}
+.builder{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-top:16px}
+.pick{padding:16px}
+.pkgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px;max-height:330px;overflow-y:auto;padding-right:4px;margin-top:10px}
+.pk{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:1px solid transparent;font-family:var(--m);font-size:11.8px;color:var(--mu);cursor:pointer;transition:.15s}
+.pk:hover{background:var(--sf2);border-color:var(--ln2)}
+.pk input{accent-color:var(--vi);width:15px;height:15px;flex:none;cursor:pointer}
+.pk.on{color:var(--wm)}
+.pk .auto{font-size:9px;color:var(--am);border:1px solid rgba(255,176,32,.4);border-radius:4px;padding:0 4px;margin-left:auto}
+.pk .tdot{width:6px;height:6px;border-radius:50%;flex:none}
+.out{padding:16px;display:flex;flex-direction:column;gap:11px}
+.cmd{display:flex;align-items:flex-start;gap:10px;background:var(--ink);border:1px solid var(--ln2);border-radius:11px;padding:11px 12px;font-family:var(--m);font-size:12.1px;line-height:1.7;overflow:auto}
+.cmd code{flex:1;white-space:pre;color:#d7e6ff}
+.cmd .pfx{color:var(--gr);user-select:none}
+.cmd.tall{max-height:300px}
+.copy{flex:none;width:28px;height:28px;border-radius:8px;border:1px solid var(--ln2);display:grid;place-items:center;color:var(--mu);transition:.18s;background:var(--sf2)}
+.copy:hover{color:var(--cy);border-color:var(--cy)}
+.copy.done{color:#04140A;background:var(--gr);border-color:transparent}
+.metrics{display:flex;gap:9px;flex-wrap:wrap}
+.met{flex:1;min-width:96px;padding:9px 11px;border-radius:11px;border:1px solid var(--ln);background:rgba(255,255,255,.02)}
+.met b{display:block;font-family:var(--d);font-size:19px;color:var(--wm)}
+.met span{font-family:var(--m);font-size:9.5px;color:var(--di);text-transform:uppercase;letter-spacing:.09em}
+.tbl{width:100%;border-collapse:collapse;font-size:13.3px}
+.tbl th{text-align:left;font-family:var(--m);font-size:10.3px;letter-spacing:.12em;text-transform:uppercase;color:var(--di);padding:8px 10px;border-bottom:1px solid var(--ln2);font-weight:500;vertical-align:bottom}
+.tbl td{padding:10px;border-bottom:1px solid rgba(255,255,255,.05);color:var(--mu);vertical-align:top}
+.tbl td:first-child{color:var(--wm)}
+.tbl tr:hover td{background:rgba(122,92,255,.06)}
+.tbl code{font-family:var(--m);font-size:11.6px;color:var(--cy);word-break:break-word}
+.scrollx{overflow-x:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.panel{padding:16px}
+.panel h4{font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--di);margin-bottom:10px;font-weight:500}
+.panel h3{font-size:18px;margin-bottom:8px}
+.panel p{font-size:13.5px;color:var(--mu)}
+.checks li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.06);cursor:pointer;font-size:13.5px;color:var(--mu)}
+.checks li.done{color:var(--wm)}
+.box{width:19px;height:19px;border-radius:6px;border:1px solid var(--ln2);flex:none;display:grid;place-items:center;font-size:11px;color:transparent;transition:.18s;margin-top:2px}
+.checks li.done .box{background:var(--gr);border-color:transparent;color:#04140A}
+.bar{height:5px;border-radius:5px;background:rgba(255,255,255,.06);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gr),var(--cy),var(--vi));transition:width .4s ease}
+.gate{padding:14px;border-radius:13px;border:1px solid var(--ln);background:rgba(255,255,255,.02);cursor:pointer;transition:.2s}
+.gate:hover{border-color:var(--vi)}
+.gate.on{border-color:var(--gr);background:rgba(61,240,122,.07)}
+.gate h4{font-size:15px;font-family:var(--d);letter-spacing:-.01em;text-transform:none;color:var(--wm);margin-bottom:5px;display:flex;gap:8px;align-items:center}
+.gate p{font-size:12.9px;color:var(--mu)}
+.gate .box{margin:0}
+.verdict-box{padding:16px;border-radius:14px;border:1px solid var(--ln2);background:linear-gradient(120deg,rgba(122,92,255,.12),rgba(47,212,255,.05))}
+.verdict-box h3{font-size:20px;margin-bottom:6px}
+.verdict-box p{font-size:13.6px;color:var(--mu)}
+.bars{display:flex;flex-direction:column;gap:10px}
+.brow{display:grid;grid-template-columns:170px 1fr 92px;gap:11px;align-items:center;font-size:13px}
+.brow .lab2{font-family:var(--m);font-size:11.8px;color:var(--mu)}
+.btrack{height:16px;border-radius:6px;background:rgba(255,255,255,.05);overflow:hidden;border:1px solid var(--ln)}
+.bfill{height:100%;border-radius:5px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bval{font-family:var(--m);font-size:11.8px;color:var(--wm);text-align:right}
+.tl{position:relative;padding-left:26px}
+.tl::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:linear-gradient(180deg,var(--vi),var(--cy),var(--gr),transparent)}
+.tli{position:relative;padding-bottom:16px}
+.tli::before{content:"";position:absolute;left:-26px;top:9px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--vi);box-shadow:0 0 0 4px rgba(122,92,255,.14)}
+.tli.hot::before{border-color:var(--gr);box-shadow:0 0 0 4px rgba(61,240,122,.18)}
+.tlc{padding:14px 16px}
+.tlm{display:flex;gap:10px;align-items:center;font-family:var(--m);font-size:11.3px;color:var(--di);margin-bottom:6px;flex-wrap:wrap}
+.tlm .v{color:#04140A;background:var(--gr);padding:2px 8px;border-radius:6px;font-weight:700}
+.tlm .v.dim{background:var(--ln2);color:var(--mu)}
+.tlc h4{font-size:16.5px;margin-bottom:5px}
+.tlc p{font-size:13.4px;color:var(--mu)}
+.quote{font-family:var(--q);font-style:italic;font-size:17px;color:var(--wm);border-left:2px solid var(--vi);padding-left:15px;margin:16px 0}
+.quote cite{display:block;font-family:var(--m);font-style:normal;font-size:11px;color:var(--di);margin-top:7px}
+.scrim{position:fixed;inset:0;background:rgba(2,4,9,.74);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:.3s;z-index:70}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(580px,100%);background:linear-gradient(180deg,#0A101E,#06080F);border-left:1px solid var(--ln2);z-index:80;transform:translateX(102%);transition:transform .42s cubic-bezier(.22,.8,.2,1);display:flex;flex-direction:column;box-shadow:-30px 0 80px -30px #000}
+.drawer.on{transform:none}
+.dh{padding:17px 20px 13px;border-bottom:1px solid var(--ln)}
+.dtop{display:flex;align-items:center;gap:10px;margin-bottom:11px;flex-wrap:wrap}
+.dtitle{font-family:var(--m);font-size:20px;color:var(--wm);word-break:break-word}
+.dnav{margin-left:auto;display:flex;gap:6px}
+.dbody{flex:1;overflow-y:auto;padding:19px}
+.dbody h5{font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cy);margin:17px 0 8px;font-weight:500}
+.dbody h5:first-child{margin-top:0}
+.dbody p{font-size:14.1px;color:var(--mu)}
+.dbody .lead{color:var(--tx);font-size:15.2px}
+.dfoot{padding:13px 20px;border-top:1px solid var(--ln);display:flex;gap:9px;align-items:center;background:rgba(255,255,255,.02);flex-wrap:wrap}
+.fixrow{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.chip-s{font-family:var(--m);font-size:11.8px;padding:4px 9px;border-radius:8px;border:1px solid var(--ln2);background:var(--sf2);color:var(--tx);transition:.18s}
+.chip-s:hover{border-color:var(--vi);background:var(--ov)}
+.pal{position:fixed;top:12vh;left:50%;transform:translateX(-50%) scale(.97);width:min(620px,calc(100% - 32px));background:linear-gradient(180deg,#0B1120,#070A13);border:1px solid var(--ln2);border-radius:16px;z-index:90;box-shadow:var(--sh);opacity:0;pointer-events:none;transition:.22s}
+.pal.on{opacity:1;pointer-events:auto;transform:translateX(-50%) scale(1)}
+.palrow{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--ln)}
+.palrow input{flex:1;background:none;border:none;outline:none;font-size:16px}
+.plist{max-height:330px;overflow-y:auto;padding:8px}
+.pitem{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:10px;width:100%;text-align:left}
+.pitem.sel{background:linear-gradient(100deg,rgba(122,92,255,.3),rgba(47,212,255,.08))}
+.pitem .nm2{font-family:var(--m);font-size:13px;color:var(--wm)}
+.pitem .ds{font-size:11.8px;color:var(--di);margin-left:auto;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toasts{position:fixed;left:20px;bottom:20px;z-index:95;display:flex;flex-direction:column;gap:10px}
+.toast{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;background:rgba(10,15,26,.98);border:1px solid var(--ln2);box-shadow:var(--sh);font-size:13.4px;animation:lin .3s ease both;max-width:min(430px,calc(100vw - 40px))}
+.toast.out{opacity:0;transform:translateX(-20px);transition:.3s}
+.toast .ic2{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:rgba(61,240,122,.18);color:var(--gr);font-size:12px;flex:none}
+.toast .undo{font-family:var(--m);font-size:12px;color:var(--cy);border:1px solid var(--ln2);padding:4px 9px;border-radius:8px}
+footer{border-top:1px solid var(--ln);padding:38px 0 54px;margin-top:24px}
+.fgrid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:26px}
+footer h5{font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--di);margin-bottom:10px;font-weight:500}
+footer a{color:var(--mu);font-size:13.8px;display:block;padding:4px 0;transition:.18s}
+footer a:hover{color:var(--cy)}
+.fnote{color:var(--di);font-size:12.5px;margin-top:11px;max-width:52ch}
+@media(max-width:1120px){.hgrid{grid-template-columns:1fr;gap:32px}.corr{grid-template-columns:repeat(2,1fr)}
+.grid-sk{grid-template-columns:repeat(2,1fr)}.lab,.gwrap,.builder{grid-template-columns:1fr}
+.labctl{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}.labctl h4,.labctl .full{grid-column:1/-1}
+.nlinks{display:none}.burger{display:grid}.cbox{height:420px}.gauges{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:880px){section{padding:58px 0}.corr,.tiers,.two,.three{grid-template-columns:1fr}
+.grid-sk.list .sk summary{flex-direction:column;align-items:flex-start}.grid-sk.list .sktop{min-width:0}
+.brow{grid-template-columns:120px 1fr 78px}.pkgrid{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.grid-sk{grid-template-columns:1fr}.hero{padding-top:calc(var(--nav) + 30px)}
+.stats{gap:15px}.labctl{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr}.nright .btn{display:none}
+.drawer{width:100%}.toasts{left:12px;right:12px}.gauges{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}html{scroll-behavior:auto}.reveal.pre{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="gridl"></div><div class="grain"></div></div>
+
+<header class="nav"><div class="wrap nav-in">
+<a class="brand" href="#top"><span class="dot"></span>skills<small>/audit</small></a>
+<nav class="nlinks" id="nlinks">
+<a href="#corrections">Corrections</a><a href="#architecture">Architecture</a><a href="#catalogue">Catalogue</a><a href="#bundle">Bundle</a><a href="#install">Install</a><a href="#pilot">Pilot</a><a href="#evidence">Evidence</a>
+</nav>
+<div class="nright">
+<button class="ib" id="palBtn" title="Search (Ctrl/Cmd+K)" aria-label="Search skills"><span class="kbd">⌘K</span></button>
+<a class="ib" href="https://github.com/mattpocock/skills" target="_blank" rel="noopener" aria-label="GitHub repository"><svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
+<button class="btn sm" id="navCopy">Copy 11-skill install</button>
+<button class="ib burger" id="burger" aria-label="Menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+</div><div class="prog" id="prog"></div></div></header>
+<div class="mmenu" id="mmenu"><a href="#corrections">Six corrections</a><a href="#architecture">Tiers &amp; context budget</a><a href="#catalogue">27-skill catalogue</a><a href="#bundle">Dependency graph &amp; bundle builder</a><a href="#install">Install routes &amp; collisions</a><a href="#pilot">Hardened pilot</a><a href="#evidence">Evidence &amp; economics</a></div>
+
+<main id="top">
+<section class="hero"><div class="wrap hgrid">
+<div>
+<div class="kick">Verified against raw SKILL.md · main branch · December 2026</div>
+<h1>Deep audit of<br><em>mattpocock/skills.</em></h1>
+<p class="sub">Twenty-seven procedural skills, two invocation tiers, and a set of runtime traps that no quick-start guide mentions. This is the source-verified audit plus a hardened integration playbook for a Rails / React / Node shop already governed by <span class="mono" style="color:var(--cy)">agentic-sdlc-kit</span>.</p>
+<div class="hcta"><a class="btn" href="#bundle">Build the 11-skill bundle →</a><a class="btn gh" href="#corrections">Read the six corrections</a></div>
+<div class="stats">
+<div class="stat"><b>350.5K</b><span>stars</span></div><div class="stat"><b>29.7K</b><span>forks</span></div>
+<div class="stat"><b>618</b><span>commits</span></div><div class="stat"><b>v1.3.2</b><span>Oct 29, 2026</span></div>
+<div class="stat"><b>16 / 11</b><span>user / model</span></div><div class="stat"><b>MIT</b><span>licence</span></div>
+</div>
+</div>
+<div style="position:relative">
+<div class="float f1">⚠ marketplace pin: Oct 9</div><div class="float f2">✓ 0 secrets · 0 install hooks</div>
+<div class="verdict">
+<div class="vhead"><span class="dot" style="width:9px;height:9px;border-radius:50%;background:var(--rd)"></span><span style="color:var(--rd)">●</span><span style="color:var(--am)">●</span><span style="color:var(--gr)">●</span><span style="margin-left:8px">verdict.txt — selective, layered adoption</span></div>
+<div class="vbody">
+<div class="vrow"><span class="ic ok">✓</span><div><b>Adopt the tactical six.</b> <span>grill-with-docs, tdd, code-review, diagnosing-bugs, pr, retro — plus their four hidden primitives and setup.</span></div></div>
+<div class="vrow"><span class="ic no">✕</span><div><b>Do not cherry-pick headline commands.</b> <span>Orchestrators are one-line wrappers; without grilling, domain-modeling and codebase-design they run hollow.</span></div></div>
+<div class="vrow"><span class="ic warn">!</span><div><b>Kill the bundled collision.</b> <span><span class="mono">disableBundledSkills: true</span> or a local override, otherwise <span class="mono">/implement</span> reviews with Claude Code’s built-in.</span></div></div>
+<div class="vrow"><span class="ic ok">✓</span><div><b>Keep the kit authoritative.</b> <span>Specs, work-unit DAGs, authorization gates and ops handoffs stay in agentic-sdlc-kit.</span></div></div>
+<div class="vrow"><span class="ic warn">!</span><div><b>Budget the ceremony.</b> <span>≈2× tokens, 1.4–13× slower TDD cycles, 2–3× end-to-end. Durable code only.</span></div></div>
+</div></div></div></div>
+</section>
+
+<section id="corrections"><div class="wrap">
+<div class="shead reveal"><span class="snum">01</span><div><div class="kick">Summary-level claims vs. source</div><h2>Six consequential corrections.</h2></div>
+<p class="lede">Each of these changes what you install, what actually executes, or what you budget. All six were verified against raw SKILL.md files, release notes and late-2026 issues — not against catalogue taglines.</p></div>
+<div class="corr">
+<article class="card cx reveal" style="--accent:var(--rd)"><div class="n">CORRECTION 01</div><h3>Cherry-picking silently degrades</h3>
+<p class="claim"><s>“Install /grill-with-docs, /tdd and /code-review and you’re done.”</s></p>
+<p class="verif"><b>Dependencies are prose, not a manifest.</b> grill-with-docs is almost entirely a delegation to <span class="mono">grilling</span> + <span class="mono">domain-modeling</span>; tdd consults <span class="mono">codebase-design</span>; retro loads <span class="mono">writing-for-agents</span>. Selective installs leave hollow shells that underperform without erroring.</p>
+<span class="ref">ADR 0001 · explicit-setup-pointer-only</span></article>
+<article class="card cx reveal" style="--accent:var(--am)"><div class="n">CORRECTION 02</div><h3>code-review is model-invoked — and collides</h3>
+<p class="claim"><s>“/code-review is a user command in the main flow.”</s></p>
+<p class="verif"><b>Model-invoked, and shadowed.</b> implement and implement-spec call it by bare name. Under the Claude Code plugin that resolves to the <b>bundled</b> /code-review, which returns a plausible review while neither Standards nor Spec ever ran.</p>
+<span class="ref">Issue #1215 · .out-of-scope/harness-name-collisions</span></article>
+<article class="card cx reveal" style="--accent:var(--co)"><div class="n">CORRECTION 03</div><h3>Managed plugins lag main</h3>
+<p class="claim"><s>“The official plugin updates itself, so it’s current.”</s></p>
+<p class="verif"><b>SHA-pinned by hand.</b> claude-plugins-official froze on an <b>Oct 9</b> commit through December — missing v1.3.2’s 19 fixes and the <b>Mock Drift</b> anti-pattern merged Dec 11. Point at the repo’s own marketplace.json, or install editable copies.</p>
+<span class="ref">claude-plugins-official #6360 · PR #1580</span></article>
+<article class="card cx reveal" style="--accent:var(--cy)"><div class="n">CORRECTION 04</div><h3>Procedures differ from taglines</h3>
+<p class="claim"><s>“Red-green-refactor; review before commit; setup writes docs/specs/.”</s></p>
+<p class="verif"><b>tdd</b> strips refactoring out of the inner loop and defers it to code-review. <b>implement commits first</b>, then reviews session commits, then commits fixes on top. <b>setup</b> writes only issue-tracker, triage-labels and domain docs — to-spec publishes to the tracker, never to docs/specs/.</p>
+<span class="ref">tdd/SKILL.md · implement/SKILL.md · setup templates</span></article>
+<article class="card cx reveal" style="--accent:var(--mg)"><div class="n">CORRECTION 05</div><h3>The ceremony has a price</h3>
+<p class="claim"><s>“Skills make agents faster and cheaper.”</s></p>
+<p class="verif"><b>Roughly 2× tokens, 1.4–13× slower TDD cycles, 2–3× longer end-to-end.</b> Full ceremony pays back on durable production code — idempotent webhooks, trading logic, migrations — not on trivial fixes or throwaway prototypes.</p>
+<span class="ref">Practitioner benchmarks · see economics lab</span></article>
+<article class="card cx reveal" style="--accent:var(--gr)"><div class="n">CORRECTION 06</div><h3>Two taxonomies, one truth</h3>
+<p class="claim"><s>“aihero.dev/skills is the specification.”</s></p>
+<p class="verif"><b>GitHub is executable truth:</b> 2 buckets × 2 invocation tiers govern runtime. AI Hero’s 6 workflow stages explain <i>when</i> to reach for a skill. Catalogue “Source” links have resolved to the repo root, and install syntax drifts (<span class="mono">plugin</span> vs <span class="mono">plugins</span>).</p>
+<span class="ref">Discussion #1211 · Issue #1230 · #1194</span></article>
+</div>
+<blockquote class="quote reveal">Where the router and a SKILL.md disagree, the SKILL.md is right — a rule /ask-matt itself enforces since v1.3.2.<cite>— operational consequence of #1194</cite></blockquote>
+</div></section>
+
+<section id="architecture"><div class="wrap">
+<div class="shead reveal"><span class="snum">02</span><div><div class="kick">Runtime architecture</div><h2>Two tiers, three disclosure stages, one budget.</h2></div>
+<p class="lede">The base agentskills.io format loads name + description at startup, the body on activation, and reference files on demand. Pocock layers a strict invocation boundary on top — and harness compliance decides whether that boundary saves you tokens or costs you them.</p></div>
+<div class="tiers">
+<div class="card tier reveal" style="--accent:var(--vi)"><div class="cnt">Tier 1 · 16 skills</div><h3>User-invoked orchestrators</h3>
+<p><span class="mono">disable-model-invocation: true</span> in frontmatter, paired with <span class="mono">policy.allow_implicit_invocation: false</span> in agents/openai.yaml. On compliant harnesses their descriptions are omitted from the startup listing. They may call model-invoked skills — never another orchestrator.</p>
+<div><span class="pill u">/setup-matt-pocock-skills</span><span class="pill u">/ask-matt</span><span class="pill u">/grill-with-docs</span><span class="pill u">/to-spec</span><span class="pill u">/to-tickets</span><span class="pill u">/implement</span><span class="pill u">/implement-spec</span><span class="pill u">/wayfinder</span><span class="pill u">/triage</span><span class="pill u">/improve-codebase-architecture</span><span class="pill u">/retro</span><span class="pill u">/grill-me</span><span class="pill u">/handoff</span><span class="pill u">/teach</span><span class="pill u">/to-questionnaire</span><span class="pill u">/wait-what</span></div></div>
+<div class="card tier reveal" style="--accent:var(--cy)"><div class="cnt">Tier 2 · 11 skills</div><h3>Model-invoked disciplines</h3>
+<p>No invocation restriction: the agent may reach for them automatically, and orchestrators call them explicitly through the Skill tool. These carry the reusable engineering discipline — and they are the ones that occupy your startup listing.</p>
+<div><span class="pill m">tdd</span><span class="pill m">code-review</span><span class="pill m">diagnosing-bugs</span><span class="pill m">pr</span><span class="pill m">domain-modeling</span><span class="pill m">codebase-design</span><span class="pill m">prototype</span><span class="pill m">research</span><span class="pill m">wizard</span><span class="pill m">grilling</span><span class="pill m">writing-for-agents</span></div></div>
+</div>
+<div class="note reveal" style="margin-bottom:16px"><span>⚠</span><div><b>Compliance is not universal.</b> Claude Code, Cursor, VS Code Copilot, Zed and pi honour the frontmatter flag; Codex honours its sidecar. Gemini CLI has no documented per-skill manual-only flag, and OpenCode v1 relied on global permission rules. On non-compliant harnesses all 16 orchestrators leak into the startup listing.</div></div>
+
+<div class="lab">
+<div class="card labout reveal">
+<div class="gauges">
+<div class="gauge" id="gStart"><b id="oStart">880</b><span>startup listing tokens</span></div>
+<div class="gauge" id="gActive"><b id="oActive">15,000</b><span>active body tokens</span></div>
+<div class="gauge good" id="gSave"><b id="oSave">96%</b><span>vs. static loading</span></div>
+<div class="gauge warn" id="gEvict"><b id="oEvict">0</b><span>evicted on compaction</span></div>
+</div>
+<div>
+<div class="fl" style="margin-bottom:6px"><span>Context window occupancy</span><b id="oPct">7.9% of 200K</b></div>
+<div class="stack"><i id="segList" style="width:4%;background:linear-gradient(90deg,var(--vi),#9d86ff)"></i><i id="segBody" style="width:22%;background:linear-gradient(90deg,var(--cy),#7fe4ff)"></i><i id="segFree" style="width:74%;background:rgba(255,255,255,.05)"></i></div>
+<div class="legend" style="margin-top:9px"><div><span class="sw" style="background:var(--vi)"></span>startup listing</div><div><span class="sw" style="background:var(--cy)"></span>activated bodies</div><div><span class="sw" style="background:rgba(255,255,255,.12)"></span>free window</div><div><span class="sw" style="background:var(--rd)"></span>dropped / evicted</div></div>
+</div>
+<div class="three" style="gap:11px">
+<div class="card panel" style="padding:13px"><h4>Stage 1 · listing</h4><p id="txtList">11 model-invoked descriptions × 80 tokens. Budget 2,000 tokens (1% of window) — 0 dropped.</p></div>
+<div class="card panel" style="padding:13px"><h4>Stage 2 · bodies</h4><p id="txtBody">3 skills activated × 5,000 tokens. Bodies stay in the transcript for the rest of the session.</p></div>
+<div class="card panel" style="padding:13px"><h4>Stage 3 · compaction</h4><p id="txtComp">Re-attachment keeps 5 of 3 most-recent skills at ≤5,000 tokens each inside a 25,000-token budget.</p></div>
+</div>
+<div class="note info" id="labNote"><span>ℹ</span><div>Static loading of the same set would cost <b id="oStatic">135,000</b> tokens up front. Progressive disclosure is why a 27-skill install is affordable — until a marathon session starts evicting the primitives you rely on.</div></div>
+</div>
+<div class="card labctl reveal">
+<h4>Context budget lab · live</h4>
+<div class="fld"><div class="fl"><span>Installed skills</span><b id="vInst">27</b></div><input class="rng" id="rInst" type="range" min="4" max="60" step="1" value="27"></div>
+<div class="fld"><div class="fl"><span>Activated per task</span><b id="vAct">3</b></div><input class="rng" id="rAct" type="range" min="1" max="12" step="1" value="3"></div>
+<div class="fld"><div class="fl"><span>Description tokens</span><b id="vDesc">80</b></div><input class="rng" id="rDesc" type="range" min="40" max="220" step="5" value="80"></div>
+<div class="fld"><div class="fl"><span>Body tokens</span><b id="vBody">5000</b></div><input class="rng" id="rBody" type="range" min="800" max="9000" step="100" value="5000"></div>
+<div class="fld"><div class="fl"><span>Listing budget (% window)</span><b id="vFrac">1.0%</b></div><input class="rng" id="rFrac" type="range" min="0.2" max="4" step="0.1" value="1"></div>
+<div class="fld"><div class="fl"><span>Max description chars</span><b id="vChars">1536</b></div><input class="rng" id="rChars" type="range" min="256" max="4096" step="64" value="1536"></div>
+<div class="fld"><div class="fl"><span>Compaction cap / skill</span><b id="vCap">5000</b></div><input class="rng" id="rCap" type="range" min="1500" max="9000" step="250" value="5000"></div>
+<div class="fld"><div class="fl"><span>Combined re-attach budget</span><b id="vComb">25000</b></div><input class="rng" id="rComb" type="range" min="8000" max="60000" step="1000" value="25000"></div>
+<div class="fld"><div class="fl"><span>Context window</span></div><select class="sel" id="sWin"><option value="200000">200K tokens</option><option value="1000000">1M tokens</option><option value="128000">128K tokens</option></select></div>
+<div class="tog"><span>Harness honours tier flags</span><button class="tsw on" id="tComp" role="switch" aria-checked="true" aria-label="Harness compliance"><i></i></button></div>
+<div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm gh" id="labReset">Reset</button><button class="btn sm gh" id="labRand">Randomize</button><button class="btn sm" id="labExport">Export JSON</button></div>
+</div>
+</div>
+</div></section>
+
+<section id="catalogue"><div class="wrap">
+<div class="shead reveal"><span class="snum">03</span><div><div class="kick">Verified mechanics</div><h2>All 27 skills, as the files actually read.</h2></div>
+<p class="lede">Bucket and tier come from GitHub; the mechanism column is taken from the procedures themselves. Open any card for dependencies, use cases and the operational catch.</p></div>
+<div class="card tbar reveal">
+<label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#68759A" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search mechanics, dependencies, use cases…  (press /)" autocomplete="off"><span class="kbd">/</span></label>
+<div class="seg" id="tierSeg"><button class="on" data-tier="all">All tiers</button><button data-tier="u">User-invoked</button><button data-tier="m">Model-invoked</button></div>
+<select class="sel" id="sortSel" style="width:auto" aria-label="Sort"><option value="cat">Sort: catalogue order</option><option value="az">Sort: A → Z</option><option value="dep">Sort: most depended on</option></select>
+<div class="seg" id="viewSeg"><button class="on" data-view="grid" aria-label="Grid">▦</button><button data-view="list" aria-label="List">☰</button></div>
+</div>
+<div class="chips reveal" id="bucketChips" style="margin-bottom:14px">
+<button class="chip on" data-bucket="all">All 27</button>
+<button class="chip" data-bucket="eu"><span class="dotc" style="background:#7A5CFF"></span>Engineering · user (11)</button>
+<button class="chip" data-bucket="em"><span class="dotc" style="background:#2FD4FF"></span>Engineering · model (9)</button>
+<button class="chip" data-bucket="pu"><span class="dotc" style="background:#FFB020"></span>Productivity · user (5)</button>
+<button class="chip" data-bucket="pm"><span class="dotc" style="background:#FF4FD8"></span>Productivity · model (2)</button>
+<button class="chip" data-bucket="core">★ Minimal bundle (11)</button>
+<span style="flex:1"></span><span class="count" id="count">27 of 27 skills</span>
+</div>
+<div class="grid-sk" id="grid">
+<details class="sk" data-id="setup-matt-pocock-skills" data-bucket="eu" data-tier="u" data-deps="" data-core="1" style="--accent:#7A5CFF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/setup-matt-pocock-skills</span><span class="tier-b u">user</span></span><span class="blurb">One-time per-repo wiring of tracker, labels and domain docs.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Inspects git remotes, CLAUDE.md/AGENTS.md, glossaries, ADRs and monorepo signals; shows a draft for approval; writes docs/agents/{issue-tracker,domain,triage-labels}.md and inserts an <span class="mono">## Agent skills</span> block into the existing root file.</p><p class="use"><b>Use it for</b> First run per repository; re-run when refreshing tracker templates or migrating legacy CONTEXT.md.</p><p class="dep"><b>Catch</b> It never creates docs/specs/ — /to-spec publishes straight to the issue tracker.</p></div></details>
+<details class="sk" data-id="ask-matt" data-bucket="eu" data-tier="u" data-deps="" data-core="0" style="--accent:#7A5CFF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/ask-matt</span><span class="tier-b u">user</span></span><span class="blurb">Router over the main flow, on-ramps and phase boundaries.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Reads the target SKILL.md before summarizing it (v1.3.2, #1194), embeds smart-zone discipline (~150K tokens) and PHASE-BOUNDARIES.md, then names one flow rather than a menu.</p><p class="use"><b>Use it for</b> Choosing between the single-session fast path, the multi-session spec path, or /wayfinder.</p><p class="dep"><b>Catch</b> It routes; it does not execute the work.</p></div></details>
+<details class="sk" data-id="grill-with-docs" data-bucket="eu" data-tier="u" data-deps="grilling,domain-modeling" data-core="1" style="--accent:#7A5CFF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/grill-with-docs</span><span class="tier-b u">user</span></span><span class="blurb">Stateful design interview that writes the language down.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>A thin orchestrator: its body delegates the interview to <span class="mono">grilling</span> and the writing to <span class="mono">domain-modeling</span>, updating GLOSSARY.md and ADRs inline as terms and decisions settle.</p><p class="use"><b>Use it for</b> The front door for any non-trivial feature or architectural change inside a repository.</p><p class="dep"><b>Requires</b> <code>grilling + domain-modeling</code> — installing it alone produces a hollow shell.</p></div></details>
+<details class="sk" data-id="to-spec" data-bucket="eu" data-tier="u" data-deps="" data-core="0" style="--accent:#7A5CFF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/to-spec</span><span class="tier-b u">user</span></span><span class="blurb">Pure synthesis of settled decisions into a tracker spec.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>No interview. Explores the repo, proposes minimal and highest testing seams for confirmation, then publishes Problem, Solution, User Stories, Implementation Decisions (no brittle file paths), Testing Decisions and Out of Scope to the issue tracker, labelled <span class="mono">ready-for-agent</span>.</p><p class="use"><b>Use it for</b> Preserving settled design across session clears or multi-ticket builds.</p><p class="dep"><b>Catch</b> Overlaps agentic-sdlc-kit technical-prd.md — defer to the kit in this pilot.</p></div></details>
+<details class="sk" data-id="to-tickets" data-bucket="eu" data-tier="u" data-deps="" data-core="0" style="--accent:#7A5CFF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/to-tickets</span><span class="tier-b u">user</span></span><span class="blurb">Vertical tracer-bullet slices with explicit blocking edges.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Splits a spec into narrow but complete end-to-end paths, each sized for one fresh context window, declaring blocking edges and creating sub-issues labelled ready-for-agent. Defines an expand–contract exception for wide mechanical refactors.</p><p class="use"><b>Use it for</b> Breaking multi-session specs into independent, demoable increments.</p><p class="dep"><b>Catch</b> Competes with the kit’s work-unit DAG; keep the kit authoritative.</p></div></details>
+<details class="sk" data-id="implement" data-bucket="eu" data-tier="u" data-deps="tdd,code-review" data-core="0" style="--accent:#7A5CFF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/implement</span><span class="tier-b u">user</span></span><span class="blurb">Single-ticket execution — commit first, then review.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Fetches the ticket/spec, announces its title, drives tdd at pre-agreed seams, runs typechecks and single tests continuously plus the full suite once, <b>commits to the current branch</b>, then invokes code-review on the session commits and commits fixes on top.</p><p class="use"><b>Use it for</b> Disciplined single-ticket or single-session execution.</p><p class="dep"><b>Requires</b> <code>tdd + code-review</code> — and collision protection, or the review is the harness’s.</p></div></details>
+<details class="sk" data-id="implement-spec" data-bucket="eu" data-tier="u" data-deps="tdd,code-review" data-core="0" style="--accent:#7A5CFF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/implement-spec</span><span class="tier-b u">user</span></span><span class="blurb">Ticket DAG executed in parallel worktrees on one branch.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Optional exploration subagent (notes kept outside the repo), fresh implementer subagents in isolated git worktrees running tdd, a merger subagent advancing the ready frontier, whole-branch code-review with a single fixer subagent, then worktree cleanup.</p><p class="use"><b>Use it for</b> Large specs splitting into 4+ tickets with independent parallel frontiers.</p><p class="dep"><b>Catch</b> Every dispatching skill forces fresh context windows since v1.3.2 (#1341).</p></div></details>
+<details class="sk" data-id="wayfinder" data-bucket="eu" data-tier="u" data-deps="grilling,research,prototype" data-core="0" style="--accent:#7A5CFF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/wayfinder</span><span class="tier-b u">user</span></span><span class="blurb">Charts oversized efforts as a map of decision tickets.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Builds a tracker map of decisions — not deliverables — resolving each through grilling, research or prototyping before collapsing the map into /to-spec.</p><p class="use"><b>Use it for</b> Greenfield architecture or sprawling initiatives exceeding one context window.</p><p class="dep"><b>Requires</b> <code>grilling + research + prototype</code></p></div></details>
+<details class="sk" data-id="triage" data-bucket="eu" data-tier="u" data-deps="grilling" data-core="0" style="--accent:#7A5CFF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/triage</span><span class="tier-b u">user</span></span><span class="blurb">Five canonical roles turning raw issues into agent briefs.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Moves external issues through needs-triage, needs-info, ready-for-agent, ready-for-human and wontfix, producing authoritative briefs an agent can execute.</p><p class="use"><b>Use it for</b> Incoming bug reports and feature requests.</p><p class="dep"><b>Catch</b> Never run it on tickets already produced by /to-tickets.</p></div></details>
+<details class="sk" data-id="improve-codebase-architecture" data-bucket="eu" data-tier="u" data-deps="codebase-design,grilling,domain-modeling" data-core="0" style="--accent:#7A5CFF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/improve-codebase-architecture</span><span class="tier-b u">user</span></span><span class="blurb">Hotspot survey for shallow modules, as an HTML report.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Uses git log hotspots plus a fresh subagent scan applying the deletion test, writes a Tailwind/Mermaid report to $TMPDIR with Strong / Worth exploring / Speculative badges, never modifies code, then grills the selected candidate.</p><p class="use"><b>Use it for</b> Periodic architectural upkeep or prefactoring ahead of a major build.</p><p class="dep"><b>Requires</b> <code>codebase-design + grilling + domain-modeling</code></p></div></details>
+<details class="sk" data-id="retro" data-bucket="eu" data-tier="u" data-deps="writing-for-agents" data-core="1" style="--accent:#7A5CFF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/retro</span><span class="tier-b u">user</span></span><span class="blurb">Seven-dimension audit of the agent’s environment.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Audits the current or a past session transcript across Navigation, Automated checks, Coding standards, Global AGENTS.md, Tool economy, No-ops and Information access, ranked by severity. Proposes; never auto-applies.</p><p class="use"><b>Use it for</b> Weekly or post-incident hardening — turning friction into linters and CI hooks.</p><p class="dep"><b>Requires</b> <code>writing-for-agents</code></p></div></details>
+<details class="sk" data-id="tdd" data-bucket="em" data-tier="m" data-deps="codebase-design" data-core="1" style="--accent:#2FD4FF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">tdd</span><span class="tier-b m">model</span></span><span class="blurb">Red-then-green vertical slices at pre-agreed public seams.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Each proposed seam is annotated with what it catches and misses (#1192). Guards four anti-patterns: implementation-coupled tests, tautological assertions, <b>Mock Drift</b> (PR #1580, Dec 11) and horizontal slicing. Refactoring is explicitly outside the inner loop.</p><p class="use"><b>Use it for</b> Behaviour-driven implementation and regression locking.</p><p class="dep"><b>Requires</b> <code>codebase-design</code> · refactoring belongs to code-review.</p></div></details>
+<details class="sk" data-id="code-review" data-bucket="em" data-tier="m" data-deps="" data-core="1" style="--accent:#2FD4FF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">code-review</span><span class="tier-b m">model</span></span><span class="blurb">Two parallel fresh-context reviewers against a fixed ref.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p><b>Standards</b> reads CODING_STANDARDS.md / CONTRIBUTING.md plus a 12-smell Fowler baseline as judgement calls. <b>Spec</b> hunts missing requirements, scope creep and wrong behaviour, quoting spec lines. Neither axis is merged or ranked.</p><p class="use"><b>Use it for</b> Independent adversarial review before merging AI-authored changes.</p><p class="dep"><b>Catch</b> Bare-name calls hit Claude Code’s bundled reviewer unless you disable or override it (#1215).</p></div></details>
+<details class="sk" data-id="diagnosing-bugs" data-bucket="em" data-tier="m" data-deps="" data-core="1" style="--accent:#2FD4FF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">diagnosing-bugs</span><span class="tier-b m">model</span></span><span class="blurb">Six gated phases from feedback loop to mutation check.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>(1) Tight deterministic feedback loop with 10 ordered tactics including <span class="mono">git bisect run</span> and trace replay; (2) reproduce and minimise; (3) 3–5 falsifiable hypotheses shown to the user; (4) debugger/REPL or [DEBUG-xxxx] logs; (5) regression test plus mutation-diff check (#1209); (6) cleanup. Enforces &lt;REDACTED&gt; secret hygiene.</p><p class="use"><b>Use it for</b> Flaky concurrency bugs, production regressions, performance drops.</p><p class="dep"><b>Catch</b> Post-bugfix follow-ups route to /retro since v1.3.1.</p></div></details>
+<details class="sk" data-id="pr" data-bucket="em" data-tier="m" data-deps="" data-core="1" style="--accent:#2FD4FF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">pr</span><span class="tier-b m">model</span></span><span class="blurb">Bottom-up PR body: danger, evidence, then summary.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Credits HumanLayer’s show-me. Enforces three sections in review order: <b>## Merge Danger</b> (one-way vs two-way door plus blast radius), <b>## Evidence</b> (S-tier screenshots, A-tier before/after execution output), <b>## Summary</b> (smallest visual — diff sketch, call tree, component tree or Mermaid).</p><p class="use"><b>Use it for</b> Accelerating human review and surfacing destructive schema or contract risk.</p><p class="dep"><b>Catch</b> Model-invoked, though the catalogue files it under Reference.</p></div></details>
+<details class="sk" data-id="domain-modeling" data-bucket="em" data-tier="m" data-deps="" data-core="1" style="--accent:#2FD4FF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">domain-modeling</span><span class="tier-b m">model</span></span><span class="blurb">Terminology discipline with a three-gate ADR rule.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Challenges fuzzy words, cross-checks claims against code, updates GLOSSARY.md inline with zero implementation detail, and creates an ADR only when all three gates pass: hard to reverse, surprising without context, genuine trade-off.</p><p class="use"><b>Use it for</b> Ubiquitous-language hygiene and multi-context GLOSSARY-MAP.md design.</p><p class="dep"><b>Catch</b> Most sessions correctly produce zero ADRs.</p></div></details>
+<details class="sk" data-id="codebase-design" data-bucket="em" data-tier="m" data-deps="" data-core="1" style="--accent:#2FD4FF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">codebase-design</span><span class="tier-b m">model</span></span><span class="blurb">Shared vocabulary for deep modules and real seams.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Defines module, interface, implementation, depth, seam, adapter, leverage and locality; the deletion test; “the interface is the test surface”; “one adapter is a hypothetical seam, two is a real one.” Ships DEEPENING.md and DESIGN-IT-TWICE.md for parallel interface exploration.</p><p class="use"><b>Use it for</b> Designing deep modules and comparing candidate refactor interfaces.</p><p class="dep"><b>Catch</b> A reference, not a driver — handing it to a fresh agent as a task runs long.</p></div></details>
+<details class="sk" data-id="prototype" data-bucket="em" data-tier="m" data-deps="" data-core="0" style="--accent:#2FD4FF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">prototype</span><span class="tier-b m">model</span></span><span class="blurb">Throwaway code answering one design question.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Branch A generates a double-clickable HTML state simulator with a pure logic module; Branch B renders structurally distinct UI variants toggleable via <span class="mono">?variant=</span>. Preserved off-main on <span class="mono">prototype/&lt;name&gt;</span> as primary-source evidence.</p><p class="use"><b>Use it for</b> Stress-testing state machines or divergent layouts before production code.</p><p class="dep"><b>Catch</b> Name clash with Claude Code’s bundled /prototype on flat installs.</p></div></details>
+<details class="sk" data-id="research" data-bucket="em" data-tier="m" data-deps="" data-core="0" style="--accent:#2FD4FF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">research</span><span class="tier-b m">model</span></span><span class="blurb">Background subagent producing a cited brief in-repo.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Dispatches a background subagent to read primary sources and write a cited Markdown brief into the repository while you keep working.</p><p class="use"><b>Use it for</b> Verifying fast-moving library or API behaviour ahead of grilling.</p><p class="dep"><b>Catch</b> Flat-install clash with Copilot’s /research.</p></div></details>
+<details class="sk" data-id="wizard" data-bucket="em" data-tier="m" data-deps="" data-core="0" style="--accent:#2FD4FF"><summary><span class="sktop"><span class="dotc"></span><span class="nm">wizard</span><span class="tier-b m">model</span></span><span class="blurb">Immutable Bash helper library for human-only steps.</span><span class="skfoot"><span class="tag">Engineering</span></span></summary><div class="skbody"><p>Copies template.sh (stage, open_url, ask_secret, write_env, set_secret via <span class="mono">gh secret</span>, confirm), statically checks with <span class="mono">bash -n</span> and shellcheck, then hands off an interactive script.</p><p class="use"><b>Use it for</b> Credentials, CI secrets, third-party dashboards and one-off cutovers.</p><p class="dep"><b>Catch</b> Read the generated script before running it; secrets stay with the human.</p></div></details>
+<details class="sk" data-id="grill-me" data-bucket="pu" data-tier="u" data-deps="grilling" data-core="0" style="--accent:#FFB020"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/grill-me</span><span class="tier-b u">user</span></span><span class="blurb">Stateless grilling with no repository and no files.</span><span class="skfoot"><span class="tag">Productivity</span></span></summary><div class="skbody"><p>A one-line wrapper around the grilling primitive: relentless frontier-based interview until every branch of the design tree resolves.</p><p class="use"><b>Use it for</b> Aligning on an idea when you are not in a working directory.</p><p class="dep"><b>Requires</b> <code>grilling</code></p></div></details>
+<details class="sk" data-id="handoff" data-bucket="pu" data-tier="u" data-deps="" data-core="0" style="--accent:#FFB020"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/handoff</span><span class="tier-b u">user</span></span><span class="blurb">Portable temp-dir brief with secret redaction.</span><span class="skfoot"><span class="tag">Productivity</span></span></summary><div class="skbody"><p>Compacts a session into a portable brief for switching harnesses, directories or colleagues, redacting secrets on the way out. The most-installed skill in third-party trackers (~1.2M).</p><p class="use"><b>Use it for</b> Claude → Codex handoffs and cross-colleague continuation.</p><p class="dep"><b>Catch</b> Collides with Devin CLI’s /handoff on flat installs.</p></div></details>
+<details class="sk" data-id="teach" data-bucket="pu" data-tier="u" data-deps="" data-core="0" style="--accent:#FFB020"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/teach</span><span class="tier-b u">user</span></span><span class="blurb">Stateful multi-session HTML course workspace.</span><span class="skfoot"><span class="tag">Productivity</span></span></summary><div class="skbody"><p>Builds a course workspace in the current directory across sessions, treating model memory as untrusted and persisting state on disk instead.</p><p class="use"><b>Use it for</b> Actually learning the thing the agent keeps doing for you.</p><p class="dep"><b>Catch</b> Give it a dedicated directory.</p></div></details>
+<details class="sk" data-id="to-questionnaire" data-bucket="pu" data-tier="u" data-deps="grilling" data-core="0" style="--accent:#FFB020"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/to-questionnaire</span><span class="tier-b u">user</span></span><span class="blurb">Async stakeholder doc — it grills the send, not the subject.</span><span class="skfoot"><span class="tag">Productivity</span></span></summary><div class="skbody"><p>Graduated in v1.2.0. Interviews you about who the questionnaire is for and what you need back, then produces a Markdown document the one person who can answer fills in.</p><p class="use"><b>Use it for</b> Decisions blocked on knowledge in someone else’s head.</p><p class="dep"><b>Requires</b> <code>grilling</code></p></div></details>
+<details class="sk" data-id="wait-what" data-bucket="pu" data-tier="u" data-deps="" data-core="0" style="--accent:#FFB020"><summary><span class="sktop"><span class="dotc"></span><span class="nm">/wait-what</span><span class="tier-b u">user</span></span><span class="blurb">Plain-English re-pitch in ASD-STE100 plus your glossary.</span><span class="skfoot"><span class="tag">Productivity</span></span></summary><div class="skbody"><p>Re-pitches the message that did not land using simplified technical English and GLOSSARY.md vocabulary, supplying the context you were missing.</p><p class="use"><b>Use it for</b> Cutting verbose model explanations mid-session.</p><p class="dep"><b>Catch</b> If it is still opaque, the glossary is missing the term.</p></div></details>
+<details class="sk" data-id="grilling" data-bucket="pm" data-tier="m" data-deps="" data-core="1" style="--accent:#FF4FD8"><summary><span class="sktop"><span class="dotc"></span><span class="nm">grilling</span><span class="tier-b m">model</span></span><span class="blurb">The reusable frontier-based design-tree interview.</span><span class="skfoot"><span class="tag">Productivity</span></span></summary><div class="skbody"><p>Facts are gathered by fresh subagents, decisions belong to the human, “yes” always accepts the recommendation, and a strict confirmation gate separates fact from decision (v1.1.0). Behind grill-me, grill-with-docs, triage, wayfinder and improve-codebase-architecture.</p><p class="use"><b>Use it for</b> Any plan that must be stress-tested before code exists.</p><p class="dep"><b>Catch</b> If every question arrives at once, this primitive did not load.</p></div></details>
+<details class="sk" data-id="writing-for-agents" data-bucket="pm" data-tier="m" data-deps="" data-core="1" style="--accent:#FF4FD8"><summary><span class="sktop"><span class="dotc"></span><span class="nm">writing-for-agents</span><span class="tier-b m">model</span></span><span class="blurb">Meta-guide for pruning steering files and skills.</span><span class="skfoot"><span class="tag">Productivity</span></span></summary><div class="skbody"><p>Context versus cognitive load, leading words, and no-op elimination — the discipline /retro loads before proposing any steering-file edit.</p><p class="use"><b>Use it for</b> Authoring internal skills and keeping AGENTS.md lean.</p><p class="dep"><b>Catch</b> Every line in AGENTS.md loads into every session, relevant or not.</p></div></details>
+</div>
+<div class="card empty" id="empty" hidden><p class="mono" style="color:var(--wm)">No skill matches that.</p><p style="margin:8px 0 15px">Try “seam”, “collision”, “worktree”, “glossary”.</p><button class="btn sm gh" id="clearF">Clear filters</button></div>
+<div class="note info reveal" style="margin-top:16px"><span>ℹ</span><div><b>Outside the 27:</b> <span class="mono">skills/in-progress/</span> holds chief-of-staff (dated, commit-cited LLM wiki), software-factory (event-triggered CI runner blueprint) and loop-me. Excluded from managed plugins; install individually and treat as unstable.</div></div>
+</div></section>
+
+<section id="bundle"><div class="wrap">
+<div class="shead reveal"><span class="snum">04</span><div><div class="kick">The hollow-shell trap, made visible</div><h2>Dependency graph &amp; bundle builder.</h2></div>
+<p class="lede">Solid arrows are hard, prose-encoded dependencies. Tick the skills you actually want: the builder resolves the transitive closure, flags hollow shells, and emits the exact install command and guardrails.</p></div>
+<div class="gwrap">
+<div class="cbox" id="cbox">
+<svg class="poster" id="poster" viewBox="0 0 860 520" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<g fill="none" stroke-width="1.2" opacity=".42">
+<path d="M180 120Q330 250 620 380" stroke="#7A5CFF"/><path d="M180 120Q400 180 700 300" stroke="#7A5CFF"/>
+<path d="M300 90Q450 200 640 330" stroke="#7A5CFF"/><path d="M300 90Q420 140 560 150" stroke="#7A5CFF"/>
+<path d="M420 80Q560 160 660 250" stroke="#7A5CFF"/><path d="M420 80Q540 220 620 380" stroke="#7A5CFF"/>
+<path d="M150 300Q400 340 660 250" stroke="#7A5CFF"/><path d="M150 300Q380 400 620 380" stroke="#7A5CFF"/>
+<path d="M150 300Q300 250 700 300" stroke="#7A5CFF"/><path d="M660 250Q690 280 700 300" stroke="#2FD4FF"/>
+<path d="M240 430Q420 450 620 420" stroke="#7A5CFF"/><path d="M120 400Q300 430 620 380" stroke="#FFB020"/>
+<path d="M520 460Q580 430 620 380" stroke="#FFB020"/>
+</g>
+<g font-family="monospace" font-size="9" fill="#8FA0C4" text-anchor="middle">
+<circle cx="180" cy="120" r="9" fill="#0A0F1B" stroke="#7A5CFF" stroke-width="2"/><text x="180" y="142">/grill-with-docs</text>
+<circle cx="300" cy="90" r="8" fill="#0A0F1B" stroke="#7A5CFF" stroke-width="2"/><text x="300" y="111">/implement</text>
+<circle cx="420" cy="80" r="8" fill="#0A0F1B" stroke="#7A5CFF" stroke-width="2"/><text x="420" y="101">/implement-spec</text>
+<circle cx="150" cy="300" r="9" fill="#0A0F1B" stroke="#7A5CFF" stroke-width="2"/><text x="150" y="322">/improve-codebase-architecture</text>
+<circle cx="240" cy="430" r="8" fill="#0A0F1B" stroke="#7A5CFF" stroke-width="2"/><text x="240" y="452">/retro</text>
+<circle cx="120" cy="400" r="8" fill="#0A0F1B" stroke="#FFB020" stroke-width="2"/><text x="120" y="422">/grill-me</text>
+<circle cx="520" cy="460" r="8" fill="#0A0F1B" stroke="#FFB020" stroke-width="2"/><text x="520" y="482">/to-questionnaire</text>
+<circle cx="620" cy="380" r="11" fill="#FF4FD8" stroke="#FF4FD8"/><text x="620" y="404">grilling</text>
+<circle cx="700" cy="300" r="9" fill="#2FD4FF" stroke="#2FD4FF"/><text x="700" y="322">domain-modeling</text>
+<circle cx="660" cy="250" r="9" fill="#2FD4FF" stroke="#2FD4FF"/><text x="660" y="234">codebase-design</text>
+<circle cx="560" cy="150" r="10" fill="#2FD4FF" stroke="#2FD4FF"/><text x="560" y="174">tdd</text>
+<circle cx="640" cy="330" r="10" fill="#2FD4FF" stroke="#2FD4FF"/><text x="640" y="354">code-review</text>
+<circle cx="620" cy="420" r="8" fill="#FF4FD8" stroke="#FF4FD8"/><text x="620" y="442">writing-for-agents</text>
+</g></svg>
+<canvas id="gcv"></canvas>
+<div class="gtip" id="gtip"></div>
+<div class="gleg"><div><span class="dotc" style="background:#7A5CFF"></span>Engineering · user</div><div><span class="dotc" style="background:#2FD4FF"></span>Engineering · model</div><div><span class="dotc" style="background:#FFB020"></span>Productivity · user</div><div><span class="dotc" style="background:#FF4FD8"></span>Productivity · model</div><div style="color:var(--gr);margin-top:3px">● in bundle</div><div style="color:var(--rd)">◍ missing dependency</div></div>
+<div class="ghint">drag nodes · scroll to zoom · click a node to toggle it in the bundle</div>
+</div>
+<div class="card labctl">
+<h4>Graph controls · live</h4>
+<div class="fld"><div class="fl"><span>Repulsion</span><b id="vSpread">1500</b></div><input class="rng" id="rSpread" type="range" min="500" max="4200" step="50" value="1500"></div>
+<div class="fld"><div class="fl"><span>Link length</span><b id="vLink">115</b></div><input class="rng" id="rLink" type="range" min="55" max="240" step="5" value="115"></div>
+<div class="fld"><div class="fl"><span>Node size</span><b id="vSize">10</b></div><input class="rng" id="rSize" type="range" min="5" max="20" step="1" value="10"></div>
+<div class="fld"><div class="fl"><span>Motion</span><b id="vMotion">0.90</b></div><input class="rng" id="rMotion" type="range" min="0.2" max="1" step="0.05" value="0.9"></div>
+<div class="fld"><div class="fl"><span>Glow</span><b id="vGlow">15</b></div><input class="rng" id="rGlow" type="range" min="0" max="34" step="1" value="15"></div>
+<div class="fld"><div class="fl"><span>Labels</span></div><select class="sel" id="sLabels"><option value="all">All labels</option><option value="hover">Hover &amp; neighbours</option><option value="none">No labels</option></select></div>
+<div class="tog"><span>Arrowheads</span><button class="tsw on" id="tArrows" role="switch" aria-checked="true" aria-label="Arrowheads"><i></i></button></div>
+<div class="tog"><span>Dim unselected</span><button class="tsw on" id="tDim" role="switch" aria-checked="true" aria-label="Dim unselected"><i></i></button></div>
+<div class="tog"><span>Freeze layout</span><button class="tsw" id="tFreeze" role="switch" aria-checked="false" aria-label="Freeze"><i></i></button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm gh" id="gReset">Reset</button><button class="btn sm gh" id="gShuffle">Shuffle</button><button class="btn sm" id="gExport">Export PNG</button></div>
+</div>
+</div>
+
+<div class="builder">
+<div class="card pick reveal">
+<div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center">
+<h3 style="font-size:18px">Pick your bundle</h3>
+<span class="count" id="pkCount" style="margin-left:auto">11 selected · 11 resolved</span>
+</div>
+<div class="fixrow" style="margin-top:10px">
+<button class="chip on" data-preset="min">★ Minimal 11</button><button class="chip" data-preset="flow">Main flow + deps</button><button class="chip" data-preset="all">All 27</button><button class="chip" data-preset="none">Clear</button>
+</div>
+<div class="pkgrid tsc" id="pkgrid">
+<label class="pk on"><input type="checkbox" data-pick="setup-matt-pocock-skills" checked><span class="tdot" style="background:#7A5CFF"></span>setup-matt-pocock-skills</label>
+<label class="pk on"><input type="checkbox" data-pick="grill-with-docs" checked><span class="tdot" style="background:#7A5CFF"></span>grill-with-docs</label>
+<label class="pk on"><input type="checkbox" data-pick="grilling" checked><span class="tdot" style="background:#FF4FD8"></span>grilling</label>
+<label class="pk on"><input type="checkbox" data-pick="domain-modeling" checked><span class="tdot" style="background:#2FD4FF"></span>domain-modeling</label>
+<label class="pk on"><input type="checkbox" data-pick="tdd" checked><span class="tdot" style="background:#2FD4FF"></span>tdd</label>
+<label class="pk on"><input type="checkbox" data-pick="codebase-design" checked><span class="tdot" style="background:#2FD4FF"></span>codebase-design</label>
+<label class="pk on"><input type="checkbox" data-pick="code-review" checked><span class="tdot" style="background:#2FD4FF"></span>code-review</label>
+<label class="pk on"><input type="checkbox" data-pick="diagnosing-bugs" checked><span class="tdot" style="background:#2FD4FF"></span>diagnosing-bugs</label>
+<label class="pk on"><input type="checkbox" data-pick="pr" checked><span class="tdot" style="background:#2FD4FF"></span>pr</label>
+<label class="pk on"><input type="checkbox" data-pick="retro" checked><span class="tdot" style="background:#7A5CFF"></span>retro</label>
+<label class="pk on"><input type="checkbox" data-pick="writing-for-agents" checked><span class="tdot" style="background:#FF4FD8"></span>writing-for-agents</label>
+<label class="pk"><input type="checkbox" data-pick="ask-matt"><span class="tdot" style="background:#7A5CFF"></span>ask-matt</label>
+<label class="pk"><input type="checkbox" data-pick="to-spec"><span class="tdot" style="background:#7A5CFF"></span>to-spec</label>
+<label class="pk"><input type="checkbox" data-pick="to-tickets"><span class="tdot" style="background:#7A5CFF"></span>to-tickets</label>
+<label class="pk"><input type="checkbox" data-pick="implement"><span class="tdot" style="background:#7A5CFF"></span>implement</label>
+<label class="pk"><input type="checkbox" data-pick="implement-spec"><span class="tdot" style="background:#7A5CFF"></span>implement-spec</label>
+<label class="pk"><input type="checkbox" data-pick="wayfinder"><span class="tdot" style="background:#7A5CFF"></span>wayfinder</label>
+<label class="pk"><input type="checkbox" data-pick="triage"><span class="tdot" style="background:#7A5CFF"></span>triage</label>
+<label class="pk"><input type="checkbox" data-pick="improve-codebase-architecture"><span class="tdot" style="background:#7A5CFF"></span>improve-codebase-architecture</label>
+<label class="pk"><input type="checkbox" data-pick="prototype"><span class="tdot" style="background:#2FD4FF"></span>prototype</label>
+<label class="pk"><input type="checkbox" data-pick="research"><span class="tdot" style="background:#2FD4FF"></span>research</label>
+<label class="pk"><input type="checkbox" data-pick="wizard"><span class="tdot" style="background:#2FD4FF"></span>wizard</label>
+<label class="pk"><input type="checkbox" data-pick="grill-me"><span class="tdot" style="background:#FFB020"></span>grill-me</label>
+<label class="pk"><input type="checkbox" data-pick="handoff"><span class="tdot" style="background:#FFB020"></span>handoff</label>
+<label class="pk"><input type="checkbox" data-pick="teach"><span class="tdot" style="background:#FFB020"></span>teach</label>
+<label class="pk"><input type="checkbox" data-pick="to-questionnaire"><span class="tdot" style="background:#FFB020"></span>to-questionnaire</label>
+<label class="pk"><input type="checkbox" data-pick="wait-what"><span class="tdot" style="background:#FFB020"></span>wait-what</label>
+</div>
+<div class="tog" style="margin-top:12px"><span>Auto-resolve transitive dependencies</span><button class="tsw on" id="tAuto" role="switch" aria-checked="true" aria-label="Auto resolve"><i></i></button></div>
+<div class="tog" style="margin-top:8px"><span>Emit <span class="mono">disableBundledSkills</span> guardrail</span><button class="tsw on" id="tBundled" role="switch" aria-checked="true" aria-label="Bundled guardrail"><i></i></button></div>
+<div class="tog" style="margin-top:8px"><span>Prefix <span class="mono">DISABLE_TELEMETRY=1</span></span><button class="tsw on" id="tTele" role="switch" aria-checked="true" aria-label="Telemetry"><i></i></button></div>
+<div class="fld" style="margin-top:11px"><div class="fl"><span>Target agent (-a)</span></div><select class="sel" id="agentSel"><option value="claude-code">claude-code</option><option value="cursor">cursor</option><option value="opencode">opencode</option><option value="devin">devin</option><option value="windsurf">windsurf</option><option value="amp">amp</option><option value="pi">pi</option><option value="">choose interactively</option></select></div>
+</div>
+<div class="card out reveal">
+<div class="metrics">
+<div class="met"><b id="mSel">11</b><span>selected</span></div>
+<div class="met"><b id="mRes">11</b><span>resolved</span></div>
+<div class="met"><b id="mList">480</b><span>listing tokens</span></div>
+<div class="met"><b id="mHollow">0</b><span>hollow shells</span></div>
+</div>
+<div id="warnBox" class="note ok"><span>✓</span><div><b>Closure complete.</b> Every orchestrator in this bundle has its primitives. Nothing runs hollow.</div></div>
+<h4 style="font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--di);font-weight:500">Install command</h4>
+<div class="cmd tall"><span class="pfx">$</span><code id="cmdOut">export DISABLE_TELEMETRY=1
+npx skills@latest add mattpocock/skills -a claude-code \
+  --skill setup-matt-pocock-skills \
+  --skill grill-with-docs \
+  --skill grilling \
+  --skill domain-modeling \
+  --skill tdd \
+  --skill codebase-design \
+  --skill code-review \
+  --skill diagnosing-bugs \
+  --skill pr \
+  --skill retro \
+  --skill writing-for-agents</code><button class="copy" id="cmdCopy" aria-label="Copy command">⧉</button></div>
+<h4 style="font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--di);font-weight:500">.claude/settings.json</h4>
+<div class="cmd tall"><code id="jsonOut">{
+  "disableBundledSkills": true,
+  "permissions": {
+    "ask": ["Bash(git push *)", "Bash(gh pr create *)", "Agent(isolation:worktree)"],
+    "deny": ["Read(./.env)", "Read(./.env.*)", "Read(./config/master.key)", "Read(./secrets/**)", "Bash(git push --force*)", "Bash(git reset --hard*)"]
+  }
+}</code><button class="copy" id="jsonCopy" aria-label="Copy settings">⧉</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm gh" id="bundleDl">Download bundle.md</button><button class="btn sm gh" id="lockNote">Why pin hashes?</button></div>
+</div>
+</div>
+</div></section>
+
+<section id="install"><div class="wrap">
+<div class="shead reveal"><span class="snum">05</span><div><div class="kick">Distribution mechanics</div><h2>Two install routes, three collision fixes.</h2></div>
+<p class="lede">Installing both routes into one agent duplicates every skill and confuses routing. Choose one, then close the bare-name collision before the first /implement run.</p></div>
+<div class="two" style="margin-bottom:16px">
+<div class="card panel reveal"><h3>Route A · managed plugin</h3>
+<p style="margin-bottom:11px">Read-only, namespaced <span class="mono">/mattpocock-skills:&lt;skill&gt;</span>, zero files added to your repo — but pinned to a manually bumped SHA.</p>
+<div class="cmd"><span class="pfx">$</span><code>claude plugin install mattpocock-skills@claude-plugins-official</code><button class="copy" data-copy="claude plugin install mattpocock-skills@claude-plugins-official" aria-label="Copy">⧉</button></div>
+<div class="cmd"><span class="pfx">$</span><code>codex plugin marketplace add mattpocock/skills
+codex plugin add mattpocock-skills@mattpocock</code><button class="copy" data-copy="codex plugin marketplace add mattpocock/skills && codex plugin add mattpocock-skills@mattpocock" aria-label="Copy">⧉</button></div>
+<div class="note"><span>⚠</span><div><b>Pin lag.</b> The official marketplace stayed on an Oct 9 commit through December — no v1.3.2 fixes, no Mock Drift rule. For faster managed updates use the repo’s own <span class="mono">.claude-plugin/marketplace.json</span> (already the @mattpocock route on Codex and Copilot CLI).</div></div></div>
+<div class="card panel reveal"><h3>Route B · editable skills.sh copies</h3>
+<p style="margin-bottom:11px">Canonical files in <span class="mono">.agents/skills/</span>, symlinked into <span class="mono">.claude/skills/</span>, with SHA-256 content hashes committed in <span class="mono">skills-lock.json</span>.</p>
+<div class="cmd"><span class="pfx">$</span><code>npx skills@latest add mattpocock/skills -a &lt;agent&gt;</code><button class="copy" data-copy="npx skills@latest add mattpocock/skills" aria-label="Copy">⧉</button></div>
+<div class="cmd"><span class="pfx">$</span><code>npx skills@1.10.1 add https://github.com/mattpocock/skills/tree/&lt;full-sha&gt;/skills/engineering/tdd --copy</code><button class="copy" data-copy="npx skills@1.10.1 add https://github.com/mattpocock/skills/tree/FULL_SHA/skills/engineering/tdd --copy" aria-label="Copy">⧉</button></div>
+<ul style="font-size:13.3px;color:var(--mu);display:flex;flex-direction:column;gap:7px">
+<li>• <b style="color:var(--wm)">Windows:</b> without Developer Mode, symlinks fail (EPERM) and silently fall back to <span class="mono">--copy</span> — edits in .claude/skills drift from .cursor/skills.</li>
+<li>• <b style="color:var(--wm)">Telemetry:</b> anonymous install counts go to skills.sh unless <span class="mono">DISABLE_TELEMETRY=1</span> or <span class="mono">DO_NOT_TRACK=1</span>.</li>
+<li>• <b style="color:var(--wm)">Codex:</b> its installer drops symlinks entirely; 0.161.0+ reads .claude-plugin skill arrays directly.</li>
+</ul></div>
+</div>
+<div class="card panel reveal" style="margin-bottom:16px">
+<h3 style="margin-bottom:10px">The silent /code-review collision — three mitigations</h3>
+<div class="scrollx"><table class="tbl">
+<thead><tr><th style="width:20%">Mechanism</th><th style="width:28%">Exact configuration</th><th style="width:26%">Scope &amp; effect</th><th>Caveat to verify</th></tr></thead>
+<tbody>
+<tr><td><b>1 · Disable all bundled skills</b><br><span class="tag" style="margin-top:5px">Pocock’s official fix</span></td><td><code>"disableBundledSkills": true</code> in ~/.claude/settings.json or .claude/settings.json</td><td>Bare <span class="mono">code-review</span> calls unambiguously resolve to mattpocock-skills:code-review.</td><td>Also disables /debug, /batch, /loop and /claude-api. /doctor stays typable.</td></tr>
+<tr><td><b>2 · Per-skill override</b><br><span class="tag" style="margin-top:5px">Targeted</span></td><td><code>"skillOverrides": { "code-review": "off" }</code> — states: on, name-only, user-invocable-only, off</td><td>Keeps other bundled commands alive while suppressing the conflicting one.</td><td><b style="color:var(--am)">Does not apply to plugin skills.</b> v2.1.114 bug #50631 left bundled entries in the startup listing even when execution was refused — verify with /doctor.</td></tr>
+<tr><td><b>3 · Local flat override</b><br><span class="tag" style="margin-top:5px">skills.sh install</span></td><td>Install into <code>.claude/skills/code-review/SKILL.md</code></td><td>A project or personal skill named code-review overrides the bundled one outright.</td><td>Full editability and immediate main-branch fixes, at the cost of manual updates.</td></tr>
+</tbody></table></div>
+<div class="note bad" style="margin-top:12px"><span>✕</span><div><b>Invocation flags are routing, not security.</b> <span class="mono">permissions.deny: ["Skill(name)"]</span> blocks model calls but not user-typed slash commands (#30567). Bash deny rules match literal strings — denying <span class="mono">Bash(rm *)</span> does not block <span class="mono">/bin/rm</span> or <span class="mono">bash -c 'rm …'</span>. Deny always beats allow, even under bypassPermissions — but pair it with OS sandboxing or PreToolUse hooks.</div></div>
+</div>
+<div class="two">
+<div class="card panel reveal"><h4>Committed guardrails — .claude/settings.json</h4>
+<div class="cmd tall" style="max-height:340px"><code id="guardJson">{
+  "disableBundledSkills": true,
+  "permissions": {
+    "ask": [
+      "Bash(git push *)",
+      "Bash(gh pr create *)",
+      "Agent(isolation:worktree)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(.env)",
+      "Read(./config/master.key)",
+      "Read(./config/credentials/*.key)",
+      "Read(./secrets/**)",
+      "Read(/**/*.pem)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)"
+    ]
+  }
+}</code><button class="copy" id="guardCopy" aria-label="Copy guardrails">⧉</button></div></div>
+<div class="card panel reveal"><h4>Setup reconciliation — four checkpoints</h4>
+<div class="bar" style="margin-bottom:11px"><i id="setupBar"></i></div>
+<ul class="checks" id="setupList">
+<li data-setup="0"><span class="box">✓</span><span>Confirm the existing tracker: GitHub Issues via <span class="mono">gh</span>, or local Markdown under <span class="mono">.scratch/</span> for an offline evaluation.</span></li>
+<li data-setup="1"><span class="box">✓</span><span>Confirm it edits your <b>existing</b> CLAUDE.md / AGENTS.md in place and keeps the root file sparse — no second instruction file.</span></li>
+<li data-setup="2"><span class="box">✓</span><span>Confirm docs/agents/domain.md maps onto GLOSSARY.md and docs/adr/ with zero duplicate folders and no legacy CONTEXT.md left behind.</span></li>
+<li data-setup="3"><span class="box">✓</span><span>Run <span class="mono">/doctor</span> before and after: ~320–800 startup tokens for the 8 model-invoked skills in this bundle, zero duplicate registrations.</span></li>
+</ul>
+<div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap"><button class="btn sm gh" id="setupReset">Reset</button><span class="mono" id="setupState" style="font-size:12px;color:var(--di)">0 / 4 verified</span></div>
+<div class="cmd" style="margin-top:12px"><span class="pfx">›</span><code>git checkout -b pilot/mattpocock-skills-eval</code><button class="copy" data-copy="git checkout -b pilot/mattpocock-skills-eval" aria-label="Copy">⧉</button></div></div>
+</div>
+</div></section>
+
+<section id="pilot"><div class="wrap">
+<div class="shead reveal"><span class="snum">06</span><div><div class="kick">Execution</div><h2>The hardened pilot, and its exit gates.</h2></div>
+<p class="lede">Phase 1 is read-only and stops for approval. Phase 2 runs one small feature on Path A — no /to-spec, /to-tickets or /implement-spec, so nothing duplicates the kit’s PRDs or DAGs.</p></div>
+<div class="two" style="margin-bottom:16px">
+<div class="card panel reveal" style="padding:18px"><h4>Pilot instruction — paste into your agent</h4>
+<div class="cmd tall" style="max-height:430px"><code id="pilotText"># Task: Controlled Pilot &amp; Compatibility Audit of mattpocock/skills
+Scope: non-critical application repository. Do NOT modify agentic-sdlc-kit
+or shared SDLC policies. Branch: pilot/mattpocock-skills-eval only.
+
+## Phase 1 — Runtime, dependency and collision audit (READ-ONLY)
+1. Identify the active runtime; inspect .claude/settings.json, CLAUDE.md,
+   AGENTS.md, CODING_STANDARDS.md, GLOSSARY.md, docs/adr/ and any
+   agentic-sdlc-kit artifacts in this repo.
+2. Confirm NO duplicate plugin + skills.sh installation exists.
+3. Verify transitive dependencies:
+   - grill-with-docs requires grilling + domain-modeling
+   - tdd requires codebase-design (report if the Dec 2026 "Mock Drift"
+     anti-pattern is absent due to marketplace pin lag)
+   - retro requires writing-for-agents
+4. Verify bundled-skill collision protection (disableBundledSkills: true or
+   a local .claude/skills/code-review/SKILL.md override) so bare code-review
+   calls run the two-axis Standards + Spec reviewer, never the built-in.
+5. Report startup skill-listing token cost (/doctor) and every overlap with
+   intent-brief.md, technical-prd.md, eval-quality-gate.md, pr-checklist.md.
+STOP after Phase 1 and present the audit before writing any file.
+
+## Phase 2 — Setup and isolated feature pilot (after approval)
+1. Run /setup-matt-pocock-skills; show the exact proposed diff to
+   CLAUDE.md/AGENTS.md and docs/agents/ before writing. No duplicate
+   spec/ticket structures where the kit already defines them.
+2. Select one small, non-critical task. Single-session Path A: do NOT invoke
+   /to-spec, /to-tickets or /implement-spec during this pilot.
+3. Run /grill-with-docs (planning only). Surface concurrency, idempotency and
+   architectural trade-offs. Update GLOSSARY.md inline; create an ADR only if
+   hard to reverse AND surprising without context AND a genuine trade-off.
+4. Implement with tdd: propose public seams (RSpec request/job specs, React
+   Testing Library interactions) annotated with what each catches and misses;
+   wait for confirmation before writing tests. Vertical red-green slices.
+   Ground external-boundary mocks in real recorded payloads (no Mock Drift).
+   Targeted specs/typechecks continuously; full suite + linters once at the end.
+5. Commit locally on the pilot branch, then run the two-axis code-review
+   against main. Commit valid fixes on top.
+6. Draft the PR body with pr: Summary visual, Before/After evidence,
+   one-way vs two-way door plus blast radius.
+7. Run /retro; split findings into deterministic checks (RuboCop, Brakeman,
+   Strong Migrations, ESLint, CI) vs judgement calls for CODING_STANDARDS.md.
+   Do not auto-apply retro edits.
+
+## Hard safety constraints
+- Never modify kit governance or bypass CI/evaluation gates.
+- Never push branches, open remote PRs, merge or publish releases.
+- Never read or print .env*, master.key or credential files; use wizard
+  if human secret setup is required.
+
+## Deliverables
+(1) verified skill inventory + commit/pin vintage; (2) collision and startup
+context-token findings; (3) pilot evidence (red-to-green output and two-axis
+review output); (4) exact overlap map against agentic-sdlc-kit;
+(5) go/no-go recommendation for team-wide rollout.</code><button class="copy" id="pilotCopy" aria-label="Copy pilot">⧉</button></div></div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div class="card panel reveal"><h4>Layered authority — who owns what</h4>
+<div class="scrollx"><table class="tbl"><thead><tr><th>Concern</th><th>Authoritative owner</th></tr></thead><tbody>
+<tr><td>Specifications / PRDs</td><td>agentic-sdlc-kit <span class="mono">technical-prd.md</span></td></tr>
+<tr><td>Work-unit DAGs</td><td>agentic-sdlc-kit — not /to-tickets</td></tr>
+<tr><td>Authorization gates</td><td>agentic-sdlc-kit <span class="mono">eval-quality-gate.md</span></td></tr>
+<tr><td>Ops handoffs</td><td>agentic-sdlc-kit — /wizard only for human secret steps</td></tr>
+<tr><td>Requirements discovery</td><td><span class="mono">/grill-with-docs</span> + grilling + domain-modeling</td></tr>
+<tr><td>Test discipline</td><td><span class="mono">tdd</span> + codebase-design</td></tr>
+<tr><td>Adversarial review</td><td><span class="mono">code-review</span> (two axes) + pr</td></tr>
+<tr><td>Environment hardening</td><td><span class="mono">/retro</span> + writing-for-agents</td></tr>
+</tbody></table></div></div>
+<div class="card panel reveal"><h4>Exit gates — score the pilot</h4>
+<div style="display:flex;flex-direction:column;gap:9px" id="gates">
+<div class="gate" data-gate="0"><h4><span class="box">✓</span>Alignment catch rate</h4><p>Did /grill-with-docs expose a genuine domain ambiguity, concurrency edge or hidden assumption that would otherwise have reached review?</p></div>
+<div class="gate" data-gate="1"><h4><span class="box">✓</span>Test honesty &amp; refactor survival</h4><p>Specification-style tests at confirmed public seams, verified red→green, zero ungrounded external mocks, no wasteful turn oscillation.</p></div>
+<div class="gate" data-gate="2"><h4><span class="box">✓</span>Adversarial review signal</h4><p>Both Standards and Spec subagents actually ran — no silent built-in fallback — and caught concrete drift or Fowler smells.</p></div>
+<div class="gate" data-gate="3"><h4><span class="box">✓</span>Net environment leverage</h4><p>/retro produced at least one deterministic guardrail or navigation cleanup without inflating CLAUDE.md.</p></div>
+</div>
+<div class="verdict-box" style="margin-top:13px"><h3 id="gateVerdict">Awaiting evidence — 0 / 4 gates</h3><p id="gateText">Score the pilot after the run. Four green gates plus acceptable latency and token spend justify standardising the 11-skill bundle across your Rails / React repositories.</p></div>
+<div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap"><button class="btn sm gh" id="gateReset">Reset gates</button><button class="btn sm gh" id="gateCopy">Copy verdict</button></div>
+</div>
+</div>
+</div>
+<div class="note reveal"><span>⚠</span><div><b>Reserve the heavy orchestration.</b> /wayfinder, /to-tickets and /implement-spec earn their 2–3× overhead only on large, cleanly partitioned initiatives where avoided architectural decay pays it back.</div></div>
+</div></section>
+
+<section id="evidence"><div class="wrap">
+<div class="shead reveal"><span class="snum">07</span><div><div class="kick">Maturity, economics, provenance</div><h2>The evidence behind the recommendation.</h2></div>
+<p class="lede">Reach is not governance. These are the tracked numbers, the scan results, the release trajectory, and the cost model that decides where full ceremony belongs.</p></div>
+
+<div class="two" style="margin-bottom:16px">
+<div class="card panel reveal"><h4>Ceremony cost lab · live</h4>
+<div class="fld" style="margin-bottom:9px"><div class="fl"><span>Baseline tokens (no skills)</span><b id="vBase">60,000</b></div><input class="rng" id="rBase" type="range" min="10000" max="200000" step="5000" value="60000"></div>
+<div class="fld" style="margin-bottom:9px"><div class="fl"><span>Baseline minutes</span><b id="vMin">25</b></div><input class="rng" id="rMin" type="range" min="5" max="120" step="1" value="25"></div>
+<div class="fld" style="margin-bottom:9px"><div class="fl"><span>Token multiplier</span><b id="vTok">2.0×</b></div><input class="rng" id="rTok" type="range" min="1" max="3" step="0.1" value="2"></div>
+<div class="fld" style="margin-bottom:9px"><div class="fl"><span>TDD cycle slowdown</span><b id="vTdd">6.0×</b></div><input class="rng" id="rTdd" type="range" min="1.4" max="13" step="0.2" value="6"></div>
+<div class="fld" style="margin-bottom:9px"><div class="fl"><span>End-to-end multiplier</span><b id="vE2e">2.5×</b></div><input class="rng" id="rE2e" type="range" min="2" max="3" step="0.1" value="2.5"></div>
+<div class="fld" style="margin-bottom:11px"><div class="fl"><span>Change class</span></div><select class="sel" id="sClass"><option value="durable">Durable production code</option><option value="normal">Ordinary feature work</option><option value="trivial">Trivial fix / throwaway prototype</option></select></div>
+<div class="metrics"><div class="met"><b id="ecoTok">120K</b><span>tokens</span></div><div class="met"><b id="ecoTdd">150m</b><span>tdd loop</span></div><div class="met"><b id="ecoE2e">63m</b><span>end to end</span></div></div>
+<div class="note ok" id="ecoVerdict" style="margin-top:11px"><span>✓</span><div><b>Ceremony justified.</b> Idempotent webhooks, trading logic and migrations amortise the overhead against avoided defects and decay.</div></div>
+</div>
+<div class="card panel reveal"><h4>Ecosystem snapshot · Nov 13, 2026 (agnt.gg)</h4>
+<div class="bars" style="margin-bottom:14px">
+<div class="brow"><span class="lab2">mattpocock/skills</span><span class="btrack"><i class="bfill" style="width:100%;background:linear-gradient(90deg,var(--vi),var(--mg))"></i></span><span class="bval">323,616</span></div>
+<div class="brow"><span class="lab2">obra/superpowers</span><span class="btrack"><i class="bfill" style="width:98%;background:linear-gradient(90deg,var(--cy),#5ad0ff)"></i></span><span class="bval">317,129</span></div>
+<div class="brow"><span class="lab2">anthropics/skills</span><span class="btrack"><i class="bfill" style="width:60%;background:linear-gradient(90deg,var(--gr),#8ef0b4)"></i></span><span class="bval">194,032</span></div>
+<div class="brow"><span class="lab2">addyosmani/agent-skills</span><span class="btrack"><i class="bfill" style="width:36%;background:linear-gradient(90deg,var(--am),#ffd489)"></i></span><span class="bval">117,051</span></div>
+</div>
+<h4>Star trajectory (third-party tracking)</h4>
+<svg viewBox="0 0 420 130" style="width:100%;height:auto;display:block;margin-bottom:8px" role="img" aria-label="Star growth from 99,894 in May 2026 to 350,500 in December 2026">
+<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7A5CFF" stop-opacity=".55"/><stop offset="100%" stop-color="#7A5CFF" stop-opacity="0"/></linearGradient></defs>
+<path d="M10 108 L110 84 L210 58 L310 30 L400 16 L400 120 L10 120 Z" fill="url(#sg)"/>
+<path d="M10 108 L110 84 L210 58 L310 30 L400 16" fill="none" stroke="#2FD4FF" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="10" cy="108" r="4" fill="#2FD4FF"/><circle cx="400" cy="16" r="5" fill="#3DF07A"/>
+<text x="14" y="100" font-family="monospace" font-size="9" fill="#94A2C2">99,894 · May 23</text>
+<text x="270" y="12" font-family="monospace" font-size="9" fill="#3DF07A">350.5K · Dec</text>
+<text x="180" y="126" font-family="monospace" font-size="9" fill="#68759A">+87,442 stars in the trailing 90 days</text>
+</svg>
+<p style="font-size:13px">~27M cumulative cross-agent installs tracked on skills.sh (handoff ≈1.2M, pr ≈350K); ≈1,700 directory-tracked installs for the official listing. <b style="color:var(--am)">External trackers, not audited telemetry.</b></p>
+</div>
+</div>
+
+<div class="two" style="margin-bottom:16px">
+<div class="card panel reveal"><h4>Security &amp; hygiene scan · Oct 8, 2026 · b0618bc</h4>
+<div class="metrics" style="margin-bottom:11px"><div class="met"><b>187</b><span>files</span></div><div class="met"><b>8,870</b><span>LOC</span></div><div class="met"><b>734KB</b><span>checkout</span></div><div class="met"><b>71/29</b><span>shell / js</span></div></div>
+<ul style="font-size:13.3px;color:var(--mu);display:flex;flex-direction:column;gap:6px">
+<li><span style="color:var(--gr)">✓</span> Zero leaked secrets, suspicious code, committed binaries or install-time execution hooks.</li>
+<li><span style="color:var(--gr)">✓</span> Three GitHub Actions workflows, none using <span class="mono">pull_request_target</span>.</li>
+<li><span style="color:var(--rd)">✕</span> 9 advisories (7 high, 2 moderate) across 111 lockfile packages: braces@3.0.3, js-yaml@3.14.2, js-yaml@4.2.0.</li>
+<li><span style="color:var(--am)">!</span> One tag-pinned third-party Action; no SECURITY.md, Dependabot, CodeQL or OpenSSF Scorecard.</li>
+<li><span style="color:var(--am)">!</span> No in-repo automated evaluation suite — prompt regressions across model releases go undetected.</li>
+</ul></div>
+<div class="card panel reveal"><h4>Governance: solo-curated and opinionated</h4>
+<p style="margin-bottom:10px">SCOPE.md enforces a two-part bar. Issues are closed as “not planned” unless they document an <b style="color:var(--wm)">observed session failure</b> (exact command, actual behaviour, expected behaviour) <i>and</i> fit the workflow philosophy without adding config modes, harness branches or personal toggles.</p>
+<p style="margin-bottom:10px">Triage responses are AI-drafted and explicitly labelled. <span class="mono">.out-of-scope/</span> records permanent rejections:</p>
+<div><span class="pill">harness name-collision renames</span><span class="pill">per-skill plugin splits</span><span class="pill">user-global setup modes</span><span class="pill">question caps</span><span class="pill">skills composable from existing ones</span></div>
+<div class="note info" style="margin-top:11px"><span>ℹ</span><div>Collision resolution is deliberately pushed to the harness side. Plan your settings.json accordingly rather than waiting for a rename.</div></div></div>
+</div>
+
+<div class="card panel reveal" style="margin-bottom:16px"><h4>github.com/mattpocock/skills vs aihero.dev/skills</h4>
+<div class="scrollx"><table class="tbl">
+<thead><tr><th style="width:16%">Dimension</th><th style="width:30%">GitHub</th><th style="width:28%">AI Hero portal</th><th>Takeaway</th></tr></thead>
+<tbody>
+<tr><td>Role</td><td>Executable truth: SKILL.md, agents/openai.yaml, setup templates, CHANGELOG, ADRs, SCOPE.md</td><td>Documentation portal, narrative guides, live counter, course funnel</td><td>Audit and pin against GitHub; use the portal for mental models.</td></tr>
+<tr><td>Taxonomy</td><td>2 buckets × 2 invocation tiers (11+9 engineering, 5+2 productivity) plus in-progress/, misc/, personal/, deprecated/</td><td>6 sequential workflow stages framed as “27 lessons”</td><td>GitHub governs runtime; the stages explain when to reach.</td></tr>
+<tr><td>Install syntax</td><td><code>claude plugin install …@claude-plugins-official</code>, Codex/Copilot @mattpocock, Gemini CLI, SHA pinning</td><td><code>npx skills@latest add …</code>, <code>claude plugins install …</code>, catalogue <code>-y -g</code></td><td>Follow the README; minor CLI drift exists on the portal.</td></tr>
+<tr><td>Doc-vs-source</td><td>tdd excludes refactoring; implement commits before review; code-review and pr are model-invoked</td><td>Taglines still say “red-green-refactor”; Source links resolved to repo root (#1211, #1230)</td><td>Read raw SKILL.md before integrating — the rule #1194 enforces.</td></tr>
+<tr><td>Extras</td><td>in-progress/: chief-of-staff, software-factory, loop-me — excluded from stable plugins</td><td>Free 7-lesson email course (Lesson 5: Sandcastle AFK agents) and paid cohorts</td><td>Betas are unstable; cohorts are optional training, not requirements.</td></tr>
+</tbody></table></div></div>
+
+<div class="card panel reveal"><h4>Release trajectory · Feb 3, 2026 → December 2026</h4>
+<div class="tl" style="margin-top:12px">
+<div class="tli hot"><div class="card tlc"><div class="tlm"><span class="v">main</span><span>Dec 11, 2026</span><span>PR #1580</span></div><h4>Mock Drift added to tdd</h4><p>The fourth anti-pattern: external-boundary mocks that drift from recorded reality. Missing from any install pinned before this merge — including the official marketplace pin.</p></div></div>
+<div class="tli hot"><div class="card tlc"><div class="tlm"><span class="v">v1.3.2</span><span>Oct 29, 2026</span><span>19 fixes</span></div><h4>Operational hardening</h4><p>Fresh context windows on every subagent-dispatching skill (#1341, countering Codex context forking); Phase 5 mutation-diff check in diagnosing-bugs (#1209); ask-matt reads SKILL.md first (#1194); gh queries switch to --json (#733/#1197); agents stop filing issues upstream (#1169); seams annotated with catches/misses (#1192).</p></div></div>
+<div class="tli"><div class="card tlc"><div class="tlm"><span class="v">v1.3.0 / .1</span><span>Oct 4, 2026</span></div><h4>The architectural turning point</h4><p>Graduated implement-spec, pr and retro; enforced the two-tier boundary (#880, #1120); standardized <span class="mono">Call the Skill tool with "&lt;name&gt;"</span> (#878); renamed CONTEXT.md → GLOSSARY.md; retired resolving-merge-conflicts because frontier models handle it natively; rerouted post-bugfix follow-ups to /retro.</p></div></div>
+<div class="tli"><div class="card tlc"><div class="tlm"><span class="v dim">v1.2.0</span><span>Aug 5, 2026</span></div><h4>Codex sidecars and the official marketplace</h4><p>agents/openai.yaml beside every SKILL.md carrying <span class="mono">policy.allow_implicit_invocation: false</span>; to-questionnaire graduated; mattpocock-skills lands in claude-plugins-official.</p></div></div>
+<div class="tli"><div class="card tlc"><div class="tlm"><span class="v dim">v1.1.0</span><span>Jul 8, 2026</span></div><h4>Review gets a smell baseline</h4><p>code-review promoted with an inlined 12-smell Fowler baseline on Standards; grilling gains a confirmation gate and fact/decision separation; diagnosing-bugs wired into /ask-matt.</p></div></div>
+<div class="tli"><div class="card tlc"><div class="tlm"><span class="v dim">v1.0.0</span><span>Jun 17, 2026</span></div><h4>Primitives factored out</h4><p>/ask-matt router introduced; codebase-design and domain-modeling extracted, creating the hard cross-skill dependencies that make cherry-picking unsafe; caveman and zoom-out removed.</p></div></div>
+</div></div>
+</div></section>
+</main>
+
+<footer><div class="wrap fgrid">
+<div><div class="brand" style="font-size:15px"><span class="dot"></span>skills<small>/audit</small></div>
+<p class="fnote">An independent technical audit and integration playbook. Skills are MIT licensed; the executable source of truth is the SKILL.md in front of your agent, at a commit you have pinned and read.</p>
+<p class="fnote mono" style="color:var(--ln2)">Trust the process. Verify the output. Pin the commit.</p></div>
+<div><h5>Primary sources</h5><a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">github.com/mattpocock/skills ↗</a><a href="https://www.aihero.dev/skills" target="_blank" rel="noopener">aihero.dev/skills ↗</a><a href="https://agentskills.io" target="_blank" rel="noopener">agentskills.io specification ↗</a><a href="https://github.com/mattpocock/skills/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG ↗</a></div>
+<div><h5>Jump to</h5><a href="#corrections">Six corrections</a><a href="#bundle">Bundle builder</a><a href="#install">Collision mitigations</a><a href="#pilot">Hardened pilot</a><a href="#top">Back to top ↑</a></div>
+</div></footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+<div class="dh"><div class="dtop"><span class="dotc" id="dDot"></span><h3 class="dtitle" id="dTitle">skill</h3><span class="tier-b u" id="dTier">user</span>
+<div class="dnav"><button class="ib" id="dPrev" aria-label="Previous">‹</button><button class="ib" id="dNext" aria-label="Next">›</button><button class="ib" id="dClose" aria-label="Close">✕</button></div></div>
+<div class="chips" id="dTabs"><button class="chip on" data-tab="mech">Mechanism</button><button class="chip" data-tab="deps">Dependencies</button><button class="chip" data-tab="add">Add to bundle</button></div></div>
+<div class="dbody tsc" id="dBody"></div>
+<div class="dfoot"><button class="btn sm gh" id="dAdd">＋ Add to bundle</button><button class="btn sm gh" id="dCopy">Copy install</button><a class="btn sm" id="dSrc" href="https://github.com/mattpocock/skills" target="_blank" rel="noopener" style="margin-left:auto">SKILL.md ↗</a></div>
+</aside>
+<div class="pal" id="pal" role="dialog" aria-modal="true" aria-label="Command palette">
+<div class="palrow"><span class="mono" style="color:var(--gr)">›</span><input id="palQ" placeholder="Jump to a skill or section…" autocomplete="off"><span class="kbd">esc</span></div>
+<div class="plist tsc" id="palList"></div></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+(function(){
+if(window.__aCore)return;window.__aCore=1;
+try{
+var D=document;
+function $(s,r){return (r||D).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||D).querySelectorAll(s));}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function fmt(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,",");}
+var store={setup:[],gates:[]};
+try{var raw=window.localStorage.getItem("skills-audit-v1");if(raw){var p=JSON.parse(raw);if(p&&p.setup)store.setup=p.setup;if(p&&p.gates)store.gates=p.gates;}}catch(e){}
+function save(){try{window.localStorage.setItem("skills-audit-v1",JSON.stringify(store));}catch(e){}}
+var tb=$("#toasts");
+function toast(msg,undo){
+  if(!tb)return;
+  var el=D.createElement("div");el.className="toast";
+  el.innerHTML='<span class="ic2">'+(undo?"↺":"✓")+'</span><span>'+esc(msg)+'</span>';
+  function kill(){clearTimeout(t);if(!el.parentNode)return;el.className="toast out";setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},320);}
+  if(undo){var b=D.createElement("button");b.className="undo";b.type="button";b.textContent="Undo";b.onclick=function(){undo();kill();};el.appendChild(b);}
+  tb.appendChild(el);var t=setTimeout(kill,undo?6000:3000);
+  while(tb.children.length>3)tb.removeChild(tb.firstChild);
+}
+function copy(text,btn){
+  function ok(){if(btn){btn.classList.add("done");var o=btn.textContent;if(btn.classList.contains("copy"))btn.textContent="✓";
+    setTimeout(function(){btn.classList.remove("done");if(btn.classList.contains("copy"))btn.textContent=o;},1300);}toast("Copied to clipboard");}
+  function fb(){try{var ta=D.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";D.body.appendChild(ta);ta.select();D.execCommand("copy");D.body.removeChild(ta);ok();}catch(e){toast("Copy failed — select the text manually");}}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(ok,fb);}else fb();
+}
+window.AUI={$:$,$$:$$,esc:esc,fmt:fmt,toast:toast,copy:copy,store:store,save:save};
+D.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest)return;var c=t.closest("[data-copy]");if(c){e.preventDefault();copy(c.getAttribute("data-copy"),c);}});
+var prog=$("#prog"),links=$$("#nlinks a"),secs=[];
+["corrections","architecture","catalogue","bundle","install","pilot","evidence"].forEach(function(id){var el=D.getElementById(id);if(el)secs.push(el);});
+function onScroll(){
+  var h=D.documentElement.scrollHeight-window.innerHeight;
+  if(prog)prog.style.width=(h>0?(window.pageYOffset/h)*100:0)+"%";
+  var y=window.pageYOffset+150,cur="";
+  for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)cur=secs[i].id;}
+  links.forEach(function(a){a.classList.toggle("active",a.getAttribute("href")==="#"+cur);});
+}
+window.addEventListener("scroll",onScroll,{passive:true});window.addEventListener("resize",onScroll);onScroll();
+var bg=$("#burger"),mm=$("#mmenu");
+if(bg&&mm){bg.onclick=function(){var o=mm.classList.toggle("open");bg.setAttribute("aria-expanded",o?"true":"false");};
+$$("#mmenu a").forEach(function(a){a.onclick=function(){mm.classList.remove("open");bg.setAttribute("aria-expanded","false");};});}
+var revs=$$(".reveal");
+if("IntersectionObserver" in window){
+  revs.forEach(function(el){el.classList.add("pre");});
+  var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target);}});},{threshold:0.06});
+  revs.forEach(function(el){io.observe(el);});
+  setTimeout(function(){revs.forEach(function(el){var r=el.getBoundingClientRect();if(r.top<window.innerHeight&&r.bottom>0)el.classList.add("in");});},2000);
+}
+var gj=$("#guardJson"),gc=$("#guardCopy");if(gc&&gj)gc.onclick=function(){copy(gj.textContent,gc);};
+var pt=$("#pilotText"),pc=$("#pilotCopy");if(pc&&pt)pc.onclick=function(){copy(pt.textContent.replace(/&amp;/g,"&"),pc);};
+var sl=$("#setupList"),sb=$("#setupBar"),ss=$("#setupState"),sr=$("#setupReset");
+function paintSetup(){
+  if(!sl)return;var items=$$("li",sl),n=0;
+  items.forEach(function(li){var i=parseInt(li.getAttribute("data-setup"),10);var on=store.setup.indexOf(i)>=0;li.classList.toggle("done",on);if(on)n++;});
+  if(sb)sb.style.width=(n/items.length*100)+"%";
+  if(ss){ss.textContent=n+" / "+items.length+" verified";ss.style.color=n===items.length?"var(--gr)":"var(--di)";}
+}
+if(sl)sl.addEventListener("click",function(e){var li=e.target.closest?e.target.closest("[data-setup]"):null;if(!li)return;
+  var i=parseInt(li.getAttribute("data-setup"),10),k=store.setup.indexOf(i);if(k>=0)store.setup.splice(k,1);else store.setup.push(i);save();paintSetup();});
+if(sr)sr.onclick=function(){store.setup=[];save();paintSetup();toast("Setup checklist reset");};
+paintSetup();
+var gates=$("#gates"),gv=$("#gateVerdict"),gt=$("#gateText"),gres=$("#gateReset"),gcopy=$("#gateCopy");
+var GT=["Alignment catch rate","Test honesty & refactor survival","Adversarial review signal","Net environment leverage"];
+function paintGates(){
+  if(!gates)return;var n=0;
+  $$(".gate",gates).forEach(function(g){var i=parseInt(g.getAttribute("data-gate"),10);var on=store.gates.indexOf(i)>=0;g.classList.toggle("on",on);if(on)n++;});
+  if(!gv||!gt)return;
+  if(n===4){gv.textContent="GO — standardise the 11-skill bundle";gv.style.color="var(--gr)";
+    gt.textContent="All four gates cleared. Pin content hashes in skills-lock.json, keep agentic-sdlc-kit authoritative for macro-governance, and reserve /wayfinder, /to-tickets and /implement-spec for large, cleanly partitioned initiatives.";
+    gates.parentNode.style.borderColor="rgba(61,240,122,.4)";}
+  else if(n>=2){gv.textContent="CONDITIONAL — "+n+" / 4 gates";gv.style.color="var(--am)";
+    gt.textContent="Partial signal. Re-run the pilot on a second non-critical task and close the remaining gates before rolling out beyond this repository.";
+    gates.parentNode.style.borderColor="";}
+  else{gv.textContent="Awaiting evidence — "+n+" / 4 gates";gv.style.color="var(--wm)";
+    gt.textContent="Score the pilot after the run. Four green gates plus acceptable latency and token spend justify standardising the 11-skill bundle across your Rails / React repositories.";
+    gates.parentNode.style.borderColor="";}
+}
+if(gates)gates.addEventListener("click",function(e){var g=e.target.closest?e.target.closest("[data-gate]"):null;if(!g)return;
+  var i=parseInt(g.getAttribute("data-gate"),10),k=store.gates.indexOf(i);if(k>=0)store.gates.splice(k,1);else store.gates.push(i);save();paintGates();});
+if(gres)gres.onclick=function(){store.gates=[];save();paintGates();toast("Exit gates reset");};
+if(gcopy)gcopy.onclick=function(){
+  var lines=["# Pilot exit-gate verdict",""];
+  GT.forEach(function(t,i){lines.push((store.gates.indexOf(i)>=0?"[x] ":"[ ] ")+t);});
+  lines.push("",gv?gv.textContent:"",gt?gt.textContent:"");
+  copy(lines.join("\n"),gcopy);};
+paintGates();
+}catch(err){}
+})();
+</script>
+
+<script>
+(function(){
+if(window.__aBundle)return;window.__aBundle=1;
+try{
+var U=window.AUI;if(!U)return;
+var $=U.$,$$=U.$$,esc=U.esc,fmt=U.fmt,toast=U.toast,copy=U.copy,D=document;
+var BC={eu:"#7A5CFF",em:"#2FD4FF",pu:"#FFB020",pm:"#FF4FD8"};
+var BN={eu:"Engineering · user-invoked",em:"Engineering · model-invoked",pu:"Productivity · user-invoked",pm:"Productivity · model-invoked"};
+var cards=$$(".sk").map(function(el,i){
+  return {el:el,i:i,id:el.getAttribute("data-id"),bucket:el.getAttribute("data-bucket"),tier:el.getAttribute("data-tier"),
+    deps:(el.getAttribute("data-deps")||"").split(",").filter(Boolean),core:el.getAttribute("data-core")==="1",
+    blurb:(el.querySelector(".blurb")||{}).textContent||"",text:el.textContent.toLowerCase()};
+});
+var BY={};cards.forEach(function(c){BY[c.id]=c;});
+var USED={};cards.forEach(function(c){c.deps.forEach(function(d){(USED[d]=USED[d]||[]).push(c.id);});});
+function closure(ids){var out=[],seen={};ids.forEach(function(id){seen[id]=1;});
+  function walk(x){var c=BY[x];if(!c)return;c.deps.forEach(function(d){if(!seen[d]){seen[d]=1;out.push(d);walk(d);}});}
+  ids.forEach(walk);return out;}
+var MIN=["setup-matt-pocock-skills","grill-with-docs","grilling","domain-modeling","tdd","codebase-design","code-review","diagnosing-bugs","pr","retro","writing-for-agents"];
+var FLOW=["setup-matt-pocock-skills","ask-matt","grill-with-docs","to-spec","to-tickets","implement","code-review","retro"];
+var B={sel:MIN.slice(),auto:true,bundled:true,tele:true,agent:"claude-code"};
+function resolved(){return B.auto?B.sel.concat(closure(B.sel)):B.sel.slice();}
+function hollow(){var r=resolved(),bad=[];
+  B.sel.forEach(function(id){var c=BY[id];if(!c)return;var miss=c.deps.filter(function(d){return r.indexOf(d)<0;});if(miss.length)bad.push({id:id,miss:miss});});
+  return bad;}
+function installCmd(){
+  var ids=resolved(),lines=[];
+  if(B.tele)lines.push("export DISABLE_TELEMETRY=1");
+  if(!ids.length)return lines.concat(["# nothing selected"]).join("\n");
+  lines.push("npx skills@latest add mattpocock/skills"+(B.agent?" -a "+B.agent:"")+" \\");
+  ids.forEach(function(id,i){lines.push("  --skill "+id+(i<ids.length-1?" \\":""));});
+  return lines.join("\n");}
+function settingsJson(){
+  var o={};if(B.bundled)o.disableBundledSkills=true;
+  o.permissions={ask:["Bash(git push *)","Bash(gh pr create *)","Agent(isolation:worktree)"],
+    deny:["Read(./.env)","Read(./.env.*)","Read(./config/master.key)","Read(./secrets/**)","Bash(git push --force*)","Bash(git reset --hard*)"]};
+  return JSON.stringify(o,null,2);}
+function paintBundle(){
+  var r=resolved(),bad=hollow();
+  $$(".pk").forEach(function(l){
+    var inp=l.querySelector("input"),id=inp.getAttribute("data-pick");
+    var picked=B.sel.indexOf(id)>=0,inRes=r.indexOf(id)>=0;
+    inp.checked=inRes;
+    l.classList.toggle("on",inRes);
+    var a=l.querySelector(".auto");
+    if(!picked&&inRes){if(!a){a=D.createElement("span");a.className="auto";a.textContent="auto";l.appendChild(a);}}
+    else if(a){a.parentNode.removeChild(a);}
+  });
+  var pc=$("#pkCount");if(pc)pc.textContent=B.sel.length+" selected · "+r.length+" resolved";
+  var m1=$("#mSel"),m2=$("#mRes"),m3=$("#mList"),m4=$("#mHollow");
+  if(m1)m1.textContent=B.sel.length;
+  if(m2)m2.textContent=r.length;
+  var modelCount=r.filter(function(id){return BY[id]&&BY[id].tier==="m";}).length;
+  if(m3)m3.textContent=fmt(modelCount*60);
+  if(m4){m4.textContent=bad.length;m4.style.color=bad.length?"var(--rd)":"var(--gr)";}
+  var wb=$("#warnBox");
+  if(wb){
+    if(bad.length){wb.className="note bad";
+      wb.innerHTML='<span>✕</span><div><b>'+bad.length+' hollow shell'+(bad.length>1?"s":"")+'.</b> '+
+        bad.map(function(x){return "/"+esc(x.id)+" is missing "+x.miss.map(function(m){return esc(m);}).join(" + ");}).join("; ")+
+        '. Turn on auto-resolve or add them explicitly.</div>';}
+    else if(!r.length){wb.className="note";wb.innerHTML='<span>!</span><div><b>Empty bundle.</b> Pick a preset or tick the skills you want.</div>';}
+    else{wb.className="note ok";wb.innerHTML='<span>✓</span><div><b>Closure complete.</b> Every orchestrator in this bundle has its primitives. '+modelCount+' model-invoked skills will occupy the startup listing (~'+fmt(modelCount*60)+' tokens).</div>';}
+  }
+  var co=$("#cmdOut");if(co)co.textContent=installCmd();
+  var jo=$("#jsonOut");if(jo)jo.textContent=settingsJson();
+  $$("[data-preset]").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-preset")===B.preset);});
+  if(window.AGraph&&window.AGraph.sync)window.AGraph.sync(r,bad);
+}
+window.ABundle={get:resolved,sel:function(){return B.sel;},toggle:function(id){
+  var i=B.sel.indexOf(id);if(i>=0)B.sel.splice(i,1);else B.sel.push(id);B.preset=null;paintBundle();},
+  add:function(id){if(B.sel.indexOf(id)<0){B.sel.push(id);B.preset=null;paintBundle();toast("/"+id+" added to the bundle");}},
+  has:function(id){return resolved().indexOf(id)>=0;},paint:paintBundle,BY:BY,USED:USED,BC:BC,BN:BN,cards:cards,closure:closure,cmd:function(ids){
+    var all=ids.concat(closure(ids)),lines=["npx skills@latest add mattpocock/skills"+(B.agent?" -a "+B.agent:"")+" \\"];
+    all.forEach(function(id,i){lines.push("  --skill "+id+(i<all.length-1?" \\":""));});return lines.join("\n");}};
+var pg=$("#pkgrid");
+if(pg)pg.addEventListener("change",function(e){
+  var inp=e.target;if(!inp||!inp.getAttribute)return;var id=inp.getAttribute("data-pick");if(!id)return;
+  var r=resolved();
+  if(inp.checked){if(B.sel.indexOf(id)<0)B.sel.push(id);}
+  else{var i=B.sel.indexOf(id);if(i>=0)B.sel.splice(i,1);
+    if(B.auto){closure(B.sel).forEach(function(d){});}}
+  B.preset=null;paintBundle();});
+$$("[data-preset]").forEach(function(b){b.onclick=function(){
+  var k=b.getAttribute("data-preset"),prev=B.sel.slice();
+  if(k==="min")B.sel=MIN.slice();
+  else if(k==="flow")B.sel=FLOW.slice();
+  else if(k==="all")B.sel=cards.map(function(c){return c.id;});
+  else B.sel=[];
+  B.preset=k;paintBundle();
+  if(k==="none")toast("Bundle cleared",function(){B.sel=prev;B.preset=null;paintBundle();});
+  else toast("Preset applied: "+b.textContent.trim());};});
+function tog(id,key,after){var el=$("#"+id);if(!el)return;
+  el.onclick=function(){B[key]=!B[key];el.classList.toggle("on",B[key]);el.setAttribute("aria-checked",B[key]?"true":"false");if(after)after();paintBundle();};}
+tog("tAuto","auto");tog("tBundled","bundled");tog("tTele","tele");
+var ag=$("#agentSel");if(ag)ag.onchange=function(){B.agent=ag.value;paintBundle();};
+var cc=$("#cmdCopy"),jc=$("#jsonCopy");
+if(cc)cc.onclick=function(){copy(installCmd(),cc);};
+if(jc)jc.onclick=function(){copy(settingsJson(),jc);};
+var nc=$("#navCopy");if(nc)nc.onclick=function(){copy(B.tele?"export DISABLE_TELEMETRY=1\n"+window.ABundle.cmd(MIN):window.ABundle.cmd(MIN),null);};
+var bd=$("#bundleDl");
+if(bd)bd.onclick=function(){
+  var r=resolved(),L=["# mattpocock/skills — audited bundle","","## Install","","
