@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node test-ui.js"
+    "test": "node --test test-api.js && node test-ui.js"
   },
   "dependencies": {
     "express": "^4.19.2"
