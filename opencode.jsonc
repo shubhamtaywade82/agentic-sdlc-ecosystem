@@ -20,9 +20,9 @@
       "git status *": "allow",
       "git diff *": "allow",
       "git log *": "allow",
-      "git push *": "deny",
+      "git push *": "allow",
       "git reset --hard *": "deny",
-      "gh pr create *": "deny",
+      "gh pr create *": "allow",
       "gh pr merge *": "deny"
     },
     "skill": "allow"
