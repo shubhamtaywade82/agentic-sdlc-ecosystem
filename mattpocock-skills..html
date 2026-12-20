@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skills for Real Engineers — Field Guide &amp; Explorer</title>
+<meta name="description" content="An interactive field guide to mattpocock/skills: 27 agent skills, the idea-to-ship chain, an invocation graph, install recipes and an adoption playbook.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/space-grotesk@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/newsreader@5/index.css">
+<style>
+:root{
+  --bg:#070A12; --ink:#04060D; --surface:#0D1220; --surface2:#131A2B; --overlay:#182034;
+  --line:#232B41; --line2:#2E3852;
+  --violet:#7C5CFF; --cyan:#35D6FF; --magenta:#FF4FD8; --green:#3DF07A; --amber:#FFB020; --coral:#FF6B5A; --red:#FF3B47;
+  --text:#E9EEFC; --warm:#F7F1E6; --muted:#96A2C0; --dim:#6A7699;
+  --ok:#3DF07A; --warn:#FFB020; --danger:#FF3B47; --info:#35D6FF;
+  --nav:66px;
+  --d:'Space Grotesk Variable','Space Grotesk',system-ui,sans-serif;
+  --b:'Inter Variable','Inter',system-ui,sans-serif;
+  --m:'JetBrains Mono Variable','JetBrains Mono',ui-monospace,monospace;
+  --q:'Newsreader Variable','Newsreader',Georgia,serif;
+  --shadow:0 24px 60px -24px rgba(0,0,0,.85);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--nav) + 18px);scrollbar-gutter:stable}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--b);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body.locked{overflow:hidden}
+h1,h2,h3,h4{font-family:var(--d);font-weight:600;line-height:1.08;margin:0;letter-spacing:-.02em}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+ul{margin:0;padding:0;list-style:none}
+::selection{background:rgba(124,92,255,.45);color:#fff}
+*{scrollbar-width:thin;scrollbar-color:var(--violet) rgba(255,255,255,.04)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:rgba(255,255,255,.03)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--violet),#4b34b8);border-radius:20px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--cyan),var(--violet))}
+.term-scroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--green),#1c8f4c)}
+.mono{font-family:var(--m)}
+.wrap{width:min(1260px,100% - 40px);margin-inline:auto}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;mix-blend-mode:screen}
+.b1{width:60vw;height:60vw;left:-14vw;top:-18vw;background:radial-gradient(circle at 40% 40%,#5b34ff,transparent 66%);animation:drift1 26s ease-in-out infinite}
+.b2{width:48vw;height:48vw;right:-12vw;top:6vh;background:radial-gradient(circle at 50% 50%,#0d7ea8,transparent 66%);animation:drift2 32s ease-in-out infinite}
+.b3{width:44vw;height:44vw;left:26vw;top:52vh;background:radial-gradient(circle at 50% 50%,#a1259b,transparent 68%);opacity:.32;animation:drift3 38s ease-in-out infinite}
+@keyframes drift1{50%{transform:translate3d(8vw,6vh,0) scale(1.12)}}
+@keyframes drift2{50%{transform:translate3d(-7vw,10vh,0) scale(.9)}}
+@keyframes drift3{50%{transform:translate3d(5vw,-8vh,0) scale(1.15)}}
+.gridlines{position:absolute;inset:0;background-image:linear-gradient(rgba(124,92,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(53,214,255,.07) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(ellipse 90% 60% at 50% 0%,#000 20%,transparent 78%)}
+.grain{position:absolute;inset:-50%;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 6s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-2%)}}
+main,header,footer{position:relative;z-index:1}
+/* nav */
+.nav{position:fixed;top:0;left:0;right:0;height:var(--nav);z-index:60;background:rgba(7,10,18,.78);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.nav-in{height:var(--nav);display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--m);font-size:14px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(61,240,122,.6);animation:pulse 2.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(61,240,122,0)}100%{box-shadow:0 0 0 0 rgba(61,240,122,0)}}
+.brand small{color:var(--dim);font-weight:500}
+.nav-links{display:flex;gap:2px;margin-left:8px}
+.nav-links a{position:relative;padding:8px 11px;font-size:13.5px;color:var(--muted);border-radius:8px;transition:.2s}
+.nav-links a:hover{color:var(--text);background:rgba(124,92,255,.12)}
+.nav-links a.active{color:var(--warm)}
+.nav-links a.active::after{content:"";position:absolute;left:11px;right:11px;bottom:2px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--violet),var(--cyan))}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:9px}
+.kbd{font-family:var(--m);font-size:11px;border:1px solid var(--line2);background:var(--surface2);padding:2px 6px;border-radius:6px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:11px;font-size:14px;font-weight:600;background:linear-gradient(120deg,var(--violet),#5a3ce0 55%,#2f7fd6);color:#fff;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 26px -12px rgba(124,92,255,.9);transition:.2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 16px 34px -12px rgba(124,92,255,1)}
+.btn:active{transform:translateY(0)}
+.btn.ghost{background:var(--surface2);color:var(--text);border-color:var(--line2);box-shadow:none}
+.btn.ghost:hover{border-color:var(--violet);background:var(--overlay)}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:9px}
+.btn.green{background:linear-gradient(120deg,#2fd472,#12a35a);box-shadow:0 10px 26px -14px rgba(61,240,122,.9)}
+.icon-btn{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line2);background:var(--surface2);color:var(--muted);transition:.2s}
+.icon-btn:hover{color:var(--text);border-color:var(--violet)}
+.burger{display:none}
+.progress{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:linear-gradient(90deg,var(--green),var(--cyan),var(--violet),var(--magenta))}
+.mobile-menu{display:none;position:fixed;top:var(--nav);left:0;right:0;z-index:59;background:rgba(9,13,22,.98);border-bottom:1px solid var(--line);padding:12px 20px 18px}
+.mobile-menu.open{display:block}
+.mobile-menu a{display:block;padding:11px 6px;border-bottom:1px solid rgba(255,255,255,.05);font-family:var(--d);font-size:17px}
+/* sections */
+section{padding:86px 0;position:relative}
+.sec-head{display:flex;align-items:flex-end;gap:22px;margin-bottom:34px;flex-wrap:wrap}
+.sec-num{font-family:var(--m);font-size:12px;color:var(--violet);border:1px solid var(--line2);border-radius:8px;padding:5px 9px;background:var(--surface)}
+.sec-head h2{font-size:clamp(28px,3.6vw,44px)}
+.sec-head .lede{color:var(--muted);max-width:60ch;font-size:15.5px}
+.kicker{font-family:var(--m);font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin-bottom:10px}
+.card{background:linear-gradient(160deg,var(--surface),#0A0F1B);border:1px solid var(--line);border-radius:16px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--m);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);background:rgba(255,255,255,.02)}
+.dotc{width:7px;height:7px;border-radius:50%;flex:none}
+.reveal{opacity:0;transform:translateY(20px)}
+.reveal.in{opacity:1;transform:none;transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:var(--dl,0ms)}
+/* hero */
+.hero{padding-top:calc(var(--nav) + 70px);padding-bottom:60px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero h1{font-size:clamp(42px,6.4vw,80px);letter-spacing:-.035em}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--green),var(--cyan) 40%,var(--violet) 75%,var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .sub{color:var(--muted);font-size:18px;max-width:56ch;margin-top:20px}
+.hero-cta{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
+.stats{display:flex;gap:26px;margin-top:34px;flex-wrap:wrap}
+.stat b{display:block;font-family:var(--d);font-size:27px;color:var(--warm)}
+.stat span{font-family:var(--m);font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.12em}
+.codecard{position:relative;border-radius:18px;border:1px solid var(--line2);background:linear-gradient(165deg,#0B1120,#070A13);box-shadow:var(--shadow);overflow:hidden}
+.codecard::before{content:"";position:absolute;inset:-1px;border-radius:18px;padding:1px;background:linear-gradient(140deg,rgba(124,92,255,.7),transparent 40%,rgba(53,214,255,.5));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.cc-tabs{display:flex;gap:4px;padding:10px 12px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+.cc-tab{font-family:var(--m);font-size:12px;padding:6px 10px;border-radius:8px;color:var(--dim);transition:.2s}
+.cc-tab.on{color:var(--warm);background:var(--overlay);box-shadow:inset 0 0 0 1px var(--line2)}
+.cc-body{padding:18px;font-family:var(--m);font-size:12.6px;line-height:1.85;min-height:296px;white-space:pre-wrap;word-break:break-word}
+.cc-body .k{color:var(--magenta)}.cc-body .s{color:var(--green)}.cc-body .c{color:var(--dim)}.cc-body .p{color:var(--cyan)}.cc-body .y{color:var(--amber)}
+.hero-stack{position:relative}
+.hero-stack .float{position:absolute;border-radius:14px;border:1px solid var(--line2);background:var(--surface2);padding:10px 13px;font-family:var(--m);font-size:11.5px;box-shadow:var(--shadow);z-index:2}
+.f1{right:-14px;top:-26px;color:var(--green);animation:bob 7s ease-in-out infinite}
+.f2{left:-22px;bottom:-24px;color:var(--amber);animation:bob 9s ease-in-out infinite reverse}
+@keyframes bob{50%{transform:translateY(-11px)}}
+.chainstrip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:44px;padding:14px 16px;border-radius:14px;border:1px dashed var(--line2);background:rgba(13,18,32,.6)}
+.chainstrip .lbl{font-family:var(--m);font-size:11px;color:var(--dim);letter-spacing:.14em;text-transform:uppercase;margin-right:6px}
+.chainstrip button{font-family:var(--m);font-size:12.5px;color:var(--text);padding:5px 9px;border-radius:8px;border:1px solid transparent;transition:.2s}
+.chainstrip button:hover{border-color:var(--violet);background:rgba(124,92,255,.14);color:#fff}
+.chainstrip .arw{color:var(--violet)}
+/* why */
+.why-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.why{padding:24px;position:relative;overflow:hidden;transition:.28s}
+.why:hover{transform:translateY(-4px);border-color:var(--accent)}
+.why::after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:var(--accent);opacity:.13;filter:blur(34px)}
+.why .n{font-family:var(--m);font-size:12px;color:var(--accent)}
+.why h3{font-size:22px;margin:8px 0 10px}
+.why p{color:var(--muted);font-size:14.6px}
+.quote{font-family:var(--q);font-style:italic;font-size:16.5px;color:var(--warm);border-left:2px solid var(--accent);padding-left:14px;margin:16px 0}
+.quote cite{display:block;font-family:var(--m);font-style:normal;font-size:11px;color:var(--dim);margin-top:7px}
+.fixrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.fixrow .lb{font-family:var(--m);font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.12em}
+.skillchip{font-family:var(--m);font-size:12px;padding:4px 9px;border-radius:8px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);transition:.18s}
+.skillchip:hover{border-color:var(--accent,var(--violet));color:#fff;background:var(--overlay);transform:translateY(-1px)}
+.gloss{margin-top:16px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.gloss-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:rgba(255,255,255,.02);font-family:var(--m);font-size:11px;color:var(--dim)}
+.switch{display:inline-flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden}
+.switch button{padding:4px 10px;font-family:var(--m);font-size:11px;color:var(--dim)}
+.switch button.on{background:var(--green);color:#04140A;font-weight:700}
+.gloss-body{padding:12px;font-size:14px;color:var(--warm);min-height:66px}
+/* flow sim */
+.flow-wrap{display:grid;grid-template-columns:290px 1fr;gap:18px}
+.rail{padding:14px;display:flex;flex-direction:column;gap:6px;align-self:start;position:sticky;top:calc(var(--nav) + 16px)}
+.rail .rl{font-family:var(--m);font-size:11px;color:var(--dim);letter-spacing:.14em;text-transform:uppercase;padding:4px 6px 8px}
+.stage{display:flex;gap:11px;align-items:flex-start;padding:10px;border-radius:11px;text-align:left;border:1px solid transparent;transition:.2s;width:100%}
+.stage:hover{background:var(--surface2)}
+.stage.on{background:linear-gradient(100deg,rgba(124,92,255,.22),rgba(53,214,255,.07));border-color:var(--line2)}
+.stage.done .idx{background:var(--green);color:#04140A;border-color:transparent}
+.stage .idx{width:24px;height:24px;flex:none;border-radius:7px;border:1px solid var(--line2);display:grid;place-items:center;font-family:var(--m);font-size:11px;color:var(--muted)}
+.stage.on .idx{background:var(--violet);color:#fff;border-color:transparent}
+.stage .tt{font-family:var(--m);font-size:13px;color:var(--text)}
+.stage .ds{font-size:11.5px;color:var(--dim);line-height:1.4}
+.sim{display:flex;flex-direction:column;gap:14px;min-width:0}
+.sim-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px}
+.sel{background:var(--surface2);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--text)}
+.sel:focus{outline:2px solid rgba(124,92,255,.5);outline-offset:1px}
+.range{-webkit-appearance:none;appearance:none;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--violet),var(--cyan));outline:none}
+.range::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--warm);border:2px solid var(--violet);cursor:pointer;box-shadow:0 0 10px rgba(124,92,255,.8)}
+.range::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--warm);border:2px solid var(--violet);cursor:pointer}
+.ctl{display:flex;align-items:center;gap:8px;font-family:var(--m);font-size:11px;color:var(--dim)}
+.term{background:#05080F;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.term-head{display:flex;align-items:center;gap:8px;padding:9px 13px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02);font-family:var(--m);font-size:11.5px;color:var(--dim)}
+.term-head .d{width:9px;height:9px;border-radius:50%}
+.term-body{height:330px;overflow-y:auto;padding:14px 16px;font-family:var(--m);font-size:12.6px;line-height:1.75}
+.ln{display:flex;gap:9px;animation:lnin .32s ease both}
+@keyframes lnin{from{opacity:0;transform:translateY(5px)}}
+.ln .pre{flex:none;width:14px;color:var(--dim)}
+.ln.cmd .tx{color:var(--warm);font-weight:600}
+.ln.cmd .pre{color:var(--green)}
+.ln.ok .pre{color:var(--green)}.ln.ok .tx{color:#bff5d3}
+.ln.warn .pre{color:var(--amber)}.ln.warn .tx{color:#ffe0ab}
+.ln.q .pre{color:var(--cyan)}.ln.q .tx{color:#cfe9ff}
+.ln.file .pre{color:var(--magenta)}.ln.file .tx{color:#ffc9f2}
+.ln.note .tx{color:var(--muted)}
+.cursor{display:inline-block;width:8px;height:14px;background:var(--green);vertical-align:-2px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.sim-lower{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{padding:14px 16px}
+.panel h4{font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:10px;font-weight:500}
+.files li{display:flex;gap:9px;align-items:center;font-family:var(--m);font-size:12.2px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.05);animation:lnin .4s ease both}
+.files .bdg{font-size:9.5px;padding:1px 6px;border-radius:5px;text-transform:uppercase;letter-spacing:.08em}
+.bdg.new{background:rgba(61,240,122,.16);color:var(--green)}
+.bdg.edit{background:rgba(255,176,32,.16);color:var(--amber)}
+.checks li{display:flex;gap:9px;font-size:13.4px;color:var(--muted);padding:5px 0}
+.checks li::before{content:"✓";color:var(--green);font-family:var(--m);flex:none}
+.bar{height:5px;border-radius:5px;background:rgba(255,255,255,.06);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--cyan),var(--violet));transition:width .45s ease}
+/* catalogue */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px;margin-bottom:14px}
+.search{flex:1;min-width:230px;display:flex;align-items:center;gap:9px;background:var(--ink);border:1px solid var(--line2);border-radius:11px;padding:9px 12px}
+.search input{flex:1;background:none;border:none;outline:none;font-size:14px}
+.search input::placeholder{color:var(--dim)}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{font-family:var(--m);font-size:11.5px;padding:6px 11px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);background:var(--surface2);transition:.18s;display:inline-flex;gap:7px;align-items:center}
+.chip:hover{color:var(--text);border-color:var(--violet)}
+.chip.on{color:#fff;border-color:transparent;background:linear-gradient(100deg,var(--violet),#3f6fd8)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--surface2)}
+.seg button{padding:7px 11px;font-size:12.5px;color:var(--muted)}
+.seg button.on{background:var(--overlay);color:var(--warm);box-shadow:inset 0 0 0 1px var(--line2)}
+.views{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.views .lb{font-family:var(--m);font-size:11px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
+.grid-sk{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid-sk.list{grid-template-columns:1fr}
+.sk{padding:16px;position:relative;overflow:hidden;transition:.24s;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:9px}
+.sk:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 18px 40px -26px var(--accent)}
+.sk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);opacity:.85}
+.sk-top{display:flex;align-items:center;gap:8px}
+.sk h3{font-family:var(--m);font-size:15px;font-weight:600;color:var(--warm);letter-spacing:-.02em}
+.sk .blurb{font-size:13.6px;color:var(--muted);flex:1}
+.sk-foot{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:2px}
+.mode{font-family:var(--m);font-size:10px;padding:2px 7px;border-radius:5px;letter-spacing:.06em;text-transform:uppercase}
+.mode.user{background:rgba(53,214,255,.14);color:var(--cyan)}
+.mode.model{background:rgba(255,79,216,.14);color:var(--magenta)}
+.pin{width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--dim);transition:.18s;flex:none}
+.pin:hover{color:var(--amber);border-color:var(--amber)}
+.pin.on{color:#04140A;background:var(--amber);border-color:transparent}
+.grid-sk.list .sk{flex-direction:row;align-items:center;gap:16px}
+.grid-sk.list .sk .blurb{flex:1}
+.grid-sk.list .sk-top{min-width:250px}
+.empty{padding:46px;text-align:center;color:var(--muted)}
+.count{font-family:var(--m);font-size:12px;color:var(--dim)}
+/* graph */
+.graph-wrap{display:grid;grid-template-columns:1fr 296px;gap:16px}
+.canvas-box{position:relative;border-radius:16px;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 40%,#0C1322,#05080F 70%);overflow:hidden;height:560px}
+#gcanvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#gcanvas.grabbing{cursor:grabbing}
+.g-tip{position:absolute;pointer-events:none;padding:8px 11px;border-radius:10px;background:rgba(8,12,20,.96);border:1px solid var(--line2);font-size:12px;max-width:250px;opacity:0;transition:opacity .15s;z-index:3;box-shadow:var(--shadow)}
+.g-tip b{font-family:var(--m);display:block;color:var(--warm);font-size:12.5px}
+.g-tip span{color:var(--muted);font-size:11.5px}
+.g-hint{position:absolute;left:12px;bottom:10px;font-family:var(--m);font-size:10.5px;color:var(--dim);background:rgba(5,8,15,.7);padding:4px 8px;border-radius:7px;border:1px solid var(--line)}
+.g-legend{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:5px;background:rgba(5,8,15,.72);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.g-legend div{display:flex;align-items:center;gap:7px;font-family:var(--m);font-size:10.5px;color:var(--muted)}
+.g-controls{padding:16px;display:flex;flex-direction:column;gap:13px;align-self:start}
+.g-controls h4{font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);font-weight:500}
+.field{display:flex;flex-direction:column;gap:6px}
+.field .fl{display:flex;justify-content:space-between;font-family:var(--m);font-size:11px;color:var(--muted)}
+.field .fl b{color:var(--warm);font-weight:500}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted)}
+.tswitch{width:40px;height:22px;border-radius:999px;background:var(--surface2);border:1px solid var(--line2);position:relative;transition:.2s;flex:none}
+.tswitch i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--dim);transition:.2s}
+.tswitch.on{background:rgba(61,240,122,.22);border-color:var(--green)}
+.tswitch.on i{left:20px;background:var(--green)}
+/* install */
+.inst-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{font-family:var(--m);font-size:12.5px;padding:8px 13px;border-radius:10px;border:1px solid var(--line2);color:var(--muted);background:var(--surface2);transition:.18s}
+.tab:hover{color:var(--text);border-color:var(--violet)}
+.tab.on{color:#fff;background:linear-gradient(100deg,var(--violet),#2f7fd6);border-color:transparent}
+.cmd{display:flex;align-items:flex-start;gap:10px;background:var(--ink);border:1px solid var(--line2);border-radius:11px;padding:12px 13px;font-family:var(--m);font-size:12.6px;line-height:1.7;overflow-x:auto}
+.cmd code{flex:1;white-space:pre;color:#d7e6ff}
+.cmd .pfx{color:var(--green);user-select:none}
+.copy{flex:none;width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--muted);transition:.18s;background:var(--surface2)}
+.copy:hover{color:var(--cyan);border-color:var(--cyan)}
+.copy.done{color:#04140A;background:var(--green);border-color:transparent}
+.note{display:flex;gap:10px;padding:12px 14px;border-radius:12px;font-size:13.6px;border:1px solid var(--line2);background:rgba(255,176,32,.07);color:#ffe3b3}
+.note.info{background:rgba(53,214,255,.07);color:#c9ecff}
+.note b{color:var(--warm)}
+.tbl{width:100%;border-collapse:collapse;font-size:13.6px}
+.tbl th{text-align:left;font-family:var(--m);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:8px 10px;border-bottom:1px solid var(--line2);font-weight:500}
+.tbl td{padding:10px;border-bottom:1px solid rgba(255,255,255,.05);color:var(--muted);vertical-align:top}
+.tbl td:first-child{color:var(--warm);font-family:var(--m);font-size:12.6px}
+.tbl tr:hover td{background:rgba(124,92,255,.07)}
+.steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.step3{padding:16px}
+.step3 .sn{font-family:var(--m);font-size:11px;color:var(--cyan)}
+.step3 h4{font-size:17px;margin:7px 0 7px;font-family:var(--d)}
+.step3 p{font-size:13.4px;color:var(--muted)}
+/* playbook */
+.layers{display:flex;flex-direction:column;gap:10px}
+.layer{display:grid;grid-template-columns:210px 1fr auto;gap:18px;align-items:center;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(100deg,var(--surface),#0A0F1B);transition:.24s;position:relative;overflow:hidden}
+.layer::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
+.layer:hover{transform:translateX(5px);border-color:var(--accent)}
+.layer h4{font-size:17px}
+.layer .who{font-family:var(--m);font-size:11px;color:var(--accent);letter-spacing:.1em;text-transform:uppercase}
+.layer p{font-size:13.6px;color:var(--muted)}
+.layer .auth{font-family:var(--m);font-size:11px;color:var(--dim);text-align:right;max-width:190px}
+.route-box{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.route-list{max-height:392px;overflow-y:auto;padding:6px}
+.route{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;transition:.18s;border:1px solid transparent}
+.route:hover{background:var(--surface2);border-color:var(--line2)}
+.route .sit{flex:1;font-size:13.6px;color:var(--muted)}
+.route:hover .sit{color:var(--text)}
+.route .to{font-family:var(--m);font-size:12.4px;color:var(--cyan);white-space:nowrap}
+.safety li{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed rgba(255,255,255,.06);cursor:pointer;font-size:13.8px;color:var(--muted)}
+.safety li.done{color:var(--warm)}
+.box{width:19px;height:19px;border-radius:6px;border:1px solid var(--line2);flex:none;display:grid;place-items:center;font-size:11px;color:transparent;transition:.18s;margin-top:2px}
+.safety li.done .box{background:var(--green);border-color:transparent;color:#04140A}
+.deliver li{display:flex;gap:10px;font-size:13.6px;color:var(--muted);padding:6px 0}
+.deliver li b{font-family:var(--m);color:var(--violet);font-size:12px}
+/* changelog */
+.timeline{position:relative;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:linear-gradient(180deg,var(--violet),var(--cyan),var(--green),transparent)}
+.tl{position:relative;padding:0 0 20px 0}
+.tl::before{content:"";position:absolute;left:-26px;top:8px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--violet);box-shadow:0 0 0 4px rgba(124,92,255,.14)}
+.tl:first-child::before{border-color:var(--green);box-shadow:0 0 0 4px rgba(61,240,122,.16)}
+.tl-card{padding:16px 18px}
+.tl-meta{display:flex;gap:10px;align-items:center;font-family:var(--m);font-size:11.5px;color:var(--dim);margin-bottom:7px}
+.tl-meta .v{color:#04140A;background:var(--green);padding:2px 8px;border-radius:6px;font-weight:700}
+.tl-card h4{font-size:17.5px;margin-bottom:6px}
+.tl-card p{font-size:13.8px;color:var(--muted)}
+/* drawer / palette / toast */
+.scrim{position:fixed;inset:0;background:rgba(3,5,10,.72);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:.3s;z-index:70}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(580px,100%);background:linear-gradient(180deg,#0B1020,#070A12);border-left:1px solid var(--line2);z-index:80;transform:translateX(102%);transition:transform .42s cubic-bezier(.22,.8,.2,1);display:flex;flex-direction:column;box-shadow:-30px 0 80px -30px #000}
+.drawer.on{transform:none}
+.dr-head{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.dr-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.dr-title{font-family:var(--m);font-size:23px;color:var(--warm);letter-spacing:-.03em}
+.dr-nav{margin-left:auto;display:flex;gap:6px}
+.dr-tabs{display:flex;gap:5px;flex-wrap:wrap}
+.dr-body{flex:1;overflow-y:auto;padding:20px}
+.dr-body h5{font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin:20px 0 9px;font-weight:500}
+.dr-body h5:first-child{margin-top:0}
+.dr-body p{font-size:14.4px;color:var(--muted)}
+.dr-body .lead{color:var(--text);font-size:15.4px}
+.dr-list li{display:flex;gap:10px;font-size:13.8px;color:var(--muted);padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.05)}
+.dr-list.good li::before{content:"✓";color:var(--green);font-family:var(--m)}
+.dr-list.warn li::before{content:"!";color:var(--amber);font-family:var(--m);font-weight:700}
+.dr-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.02)}
+.palette{position:fixed;top:12vh;left:50%;transform:translateX(-50%) scale(.97);width:min(620px,calc(100% - 32px));background:linear-gradient(180deg,#0C1222,#080C16);border:1px solid var(--line2);border-radius:16px;z-index:90;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.22s}
+.palette.on{opacity:1;pointer-events:auto;transform:translateX(-50%) scale(1)}
+.pal-in{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.pal-in input{flex:1;background:none;border:none;outline:none;font-size:16px}
+.pal-list{max-height:340px;overflow-y:auto;padding:8px}
+.pal-item{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:10px;width:100%;text-align:left}
+.pal-item.sel{background:linear-gradient(100deg,rgba(124,92,255,.28),rgba(53,214,255,.08))}
+.pal-item .nm{font-family:var(--m);font-size:13.4px;color:var(--warm)}
+.pal-item .ds{font-size:12px;color:var(--dim);margin-left:auto;text-align:right;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toasts{position:fixed;left:20px;bottom:20px;z-index:95;display:flex;flex-direction:column;gap:10px}
+.toast{display:flex;align-items:center;gap:12px;padding:12px 15px;border-radius:12px;background:rgba(12,17,28,.97);border:1px solid var(--line2);box-shadow:var(--shadow);font-size:13.6px;animation:tin .3s cubic-bezier(.2,.8,.2,1) both;max-width:min(420px,calc(100vw - 40px))}
+@keyframes tin{from{opacity:0;transform:translateY(14px)}}
+.toast.out{animation:tout .3s ease forwards}
+@keyframes tout{to{opacity:0;transform:translateX(-24px)}}
+.toast .ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:rgba(61,240,122,.18);color:var(--green);font-size:12px;flex:none}
+.toast button.undo{font-family:var(--m);font-size:12px;color:var(--cyan);border:1px solid var(--line2);padding:4px 9px;border-radius:8px}
+footer{border-top:1px solid var(--line);padding:44px 0 60px;margin-top:30px}
+.f-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:28px}
+footer h5{font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:12px;font-weight:500}
+footer a{color:var(--muted);font-size:14px;display:block;padding:4px 0;transition:.18s}
+footer a:hover{color:var(--cyan)}
+.f-note{color:var(--dim);font-size:12.6px;margin-top:14px;max-width:46ch}
+@media (max-width:1080px){
+  .hero-grid{grid-template-columns:1fr;gap:36px}
+  .grid-sk{grid-template-columns:repeat(2,1fr)}
+  .graph-wrap{grid-template-columns:1fr}
+  .g-controls{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .g-controls h4{grid-column:1/-1}
+  .nav-links{display:none}
+  .burger{display:grid}
+  .canvas-box{height:430px}
+}
+@media (max-width:860px){
+  section{padding:64px 0}
+  .why-grid,.inst-grid,.route-box,.sim-lower{grid-template-columns:1fr}
+  .flow-wrap{grid-template-columns:1fr}
+  .rail{position:static;flex-direction:row;overflow-x:auto;gap:8px}
+  .rail .rl{display:none}
+  .stage{min-width:190px}
+  .steps3{grid-template-columns:1fr}
+  .layer{grid-template-columns:1fr;gap:8px}
+  .layer .auth{text-align:left;max-width:none}
+  .f-grid{grid-template-columns:1fr 1fr}
+  .grid-sk.list .sk{flex-direction:column;align-items:flex-start}
+  .grid-sk.list .sk-top{min-width:0}
+}
+@media (max-width:620px){
+  .grid-sk{grid-template-columns:1fr}
+  .hero{padding-top:calc(var(--nav) + 40px)}
+  .stats{gap:18px}
+  .term-body{height:280px}
+  .g-controls{grid-template-columns:1fr}
+  .f-grid{grid-template-columns:1fr}
+  .nav-right .btn{display:none}
+  .drawer{width:100%}
+  .toasts{left:12px;right:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="gridlines"></div><div class="grain"></div>
+</div>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top"><span class="dot"></span>mattpocock<small>/skills</small></a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#why">Why</a><a href="#flow">The chain</a><a href="#catalogue">Catalogue</a>
+      <a href="#graph">Graph</a><a href="#install">Install</a><a href="#playbook">Playbook</a><a href="#changelog">Changelog</a>
+    </nav>
+    <div class="nav-right">
+      <button class="icon-btn" id="palBtn" title="Search skills (Ctrl/Cmd + K)" aria-label="Open command palette"><span class="kbd">⌘K</span></button>
+      <a class="icon-btn" href="https://github.com/mattpocock/skills" target="_blank" rel="noopener" title="GitHub repository" aria-label="GitHub repository">
+        <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      </a>
+      <button class="btn sm" id="navInstall">Copy install</button>
+      <button class="icon-btn burger" id="burger" aria-label="Menu" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+    </div>
+    <div class="progress" id="progress"></div>
+  </div>
+</header>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#why">Why these skills exist</a><a href="#flow">The idea → ship chain</a><a href="#catalogue">Catalogue · 27 skills</a>
+  <a href="#graph">Invocation graph</a><a href="#install">Install</a><a href="#playbook">Adoption playbook</a><a href="#changelog">Changelog</a>
+</div>
+
+<main id="top">
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="kicker">Agent skills · MIT · v1.3 · works with any agent</div>
+      <h1>Skills for<br><em>real engineers.</em></h1>
+      <p class="sub">Twenty-seven small, sharp instruction sets that make a coding agent work the way a senior engineer would: grill the plan, write the spec, cut tracer-bullet tickets, build test-first, review on two axes. Not vibe coding — a process you actually trust.</p>
+      <div class="hero-cta">
+        <a class="btn" href="#catalogue">Explore the 27 skills
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <button class="btn ghost" id="heroCopy">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          npx skills@latest add mattpocock/skills</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>27</b><span>skills</span></div>
+        <div class="stat"><b>6</b><span>groups</span></div>
+        <div class="stat"><b>5+</b><span>agents</span></div>
+        <div class="stat"><b>16 / 11</b><span>user / model invoked</span></div>
+        <div class="stat"><b>MIT</b><span>licence</span></div>
+      </div>
+    </div>
+    <div class="hero-stack">
+      <div class="float f1">● red → green</div>
+      <div class="float f2">GLOSSARY.md updated</div>
+      <div class="codecard">
+        <div class="cc-tabs" id="ccTabs">
+          <button class="cc-tab on" data-cc="skill">SKILL.md</button>
+          <button class="cc-tab" data-cc="gloss">GLOSSARY.md</button>
+          <button class="cc-tab" data-cc="adr">docs/adr/0007</button>
+          <button class="cc-tab" data-cc="review">review.md</button>
+        </div>
+        <div class="cc-body" id="ccBody"></div>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="chainstrip" id="chainStrip"><span class="lbl">The main flow</span></div>
+  </div>
+</section>
+
+<!-- WHY -->
+<section id="why">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">01</span>
+      <div><div class="kicker">Failure modes → fixes</div><h2>Four ways agents fail. Four habits that fix them.</h2></div>
+      <p class="lede">Every skill in the repo exists because something broke repeatedly in real work. These are the four failure modes Matt names in the README, and the discipline he encoded for each.</p>
+    </div>
+    <div class="why-grid">
+      <article class="card why reveal" style="--accent:var(--cyan)">
+        <div class="n">FAILURE 01</div><h3>“It didn’t do what I wanted.”</h3>
+        <p>Misalignment is the oldest failure in software. You think the agent understood; then you see what it built. The fix is a grilling session — detailed questions before a line of code.</p>
+        <blockquote class="quote">No-one knows exactly what they want.<cite>— The Pragmatic Programmer, Hunt &amp; Thomas</cite></blockquote>
+        <div class="fixrow"><span class="lb">Fix</span><button class="skillchip" data-skill="grill-me">/grill-me</button><button class="skillchip" data-skill="grill-with-docs">/grill-with-docs</button><button class="skillchip" data-skill="grilling">/grilling</button></div>
+      </article>
+      <article class="card why reveal" style="--accent:var(--magenta);--dl:80ms">
+        <div class="n">FAILURE 02</div><h3>“It uses twenty words where one will do.”</h3>
+        <p>Agents are dropped into a project and left to guess the jargon. A shared language — one glossary, agreed once — makes naming consistent, navigation cheaper and thinking shorter.</p>
+        <blockquote class="quote">With a ubiquitous language, conversations among developers and expressions of the code are all derived from the same domain model.<cite>— Eric Evans, Domain-Driven Design</cite></blockquote>
+        <div class="gloss">
+          <div class="gloss-head"><span>THE SAME SENTENCE, TWICE</span>
+            <span class="switch" id="glossToggle"><button data-gloss="before">before</button><button class="on" data-gloss="after">after</button></span>
+          </div>
+          <div class="gloss-body" id="glossBody"></div>
+        </div>
+        <div class="fixrow"><span class="lb">Fix</span><button class="skillchip" data-skill="domain-modeling">/domain-modeling</button><button class="skillchip" data-skill="grill-with-docs">/grill-with-docs</button><button class="skillchip" data-skill="wait-what">/wait-what</button></div>
+      </article>
+      <article class="card why reveal" style="--accent:var(--green);--dl:160ms">
+        <div class="n">FAILURE 03</div><h3>“The code doesn’t work.”</h3>
+        <p>Without feedback the agent flies blind. Static types, browser access and a red → green loop give it a speed limit it can actually feel. One failing test, then just enough code, then the next behaviour.</p>
+        <blockquote class="quote">Always take small, deliberate steps. The rate of feedback is your speed limit.<cite>— The Pragmatic Programmer, Hunt &amp; Thomas</cite></blockquote>
+        <div class="fixrow"><span class="lb">Fix</span><button class="skillchip" data-skill="tdd">/tdd</button><button class="skillchip" data-skill="diagnosing-bugs">/diagnosing-bugs</button><button class="skillchip" data-skill="implement">/implement</button></div>
+      </article>
+      <article class="card why reveal" style="--accent:var(--amber);--dl:240ms">
+        <div class="n">FAILURE 04</div><h3>“We built a ball of mud.”</h3>
+        <p>Agents accelerate software entropy. The counter is caring about module depth every day: a lot of behaviour behind a small interface, at a clean seam, testable through that interface.</p>
+        <blockquote class="quote">The best modules are deep. They allow a lot of functionality to be accessed through a simple interface.<cite>— John Ousterhout, A Philosophy of Software Design</cite></blockquote>
+        <div class="fixrow"><span class="lb">Fix</span><button class="skillchip" data-skill="codebase-design">/codebase-design</button><button class="skillchip" data-skill="improve-codebase-architecture">/improve-codebase-architecture</button><button class="skillchip" data-skill="code-review">/code-review</button></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- FLOW -->
+<section id="flow">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">02</span>
+      <div><div class="kicker">Watch a session run</div><h2>The idea → ship chain, one step at a time.</h2></div>
+      <p class="lede">A faithful replay of what each step prints and what it leaves on disk. Pick a scenario, press play, or step through it yourself. Every stage links to the skill that runs it.</p>
+    </div>
+    <div class="flow-wrap">
+      <div class="card rail" id="rail"><div class="rl">Stages</div></div>
+      <div class="sim">
+        <div class="card sim-bar">
+          <select class="sel" id="scenarioSel" aria-label="Scenario"></select>
+          <button class="btn sm green" id="playBtn">▶ Play</button>
+          <button class="btn sm ghost" id="stepBtn">Step ›</button>
+          <button class="btn sm ghost" id="resetBtn">Reset</button>
+          <div class="ctl" style="margin-left:auto"><span>SPEED</span><input class="range" id="speedRange" type="range" min="0.5" max="3" step="0.25" value="1.5" style="width:96px"><b id="speedVal" class="mono">1.5×</b></div>
+        </div>
+        <div class="term">
+          <div class="term-head"><span class="d" style="background:var(--red)"></span><span class="d" style="background:var(--amber)"></span><span class="d" style="background:var(--green)"></span>
+            <span id="stageTitle" style="margin-left:8px;color:var(--muted)">ready</span>
+            <button class="skillchip" id="stageSkill" style="margin-left:auto;font-size:11px">/grill-with-docs</button>
+          </div>
+          <div class="term-body term-scroll" id="termBody"></div>
+        </div>
+        <div class="bar"><i id="flowBar"></i></div>
+        <div class="sim-lower">
+          <div class="card panel"><h4>Artifacts on disk</h4><ul class="files" id="fileList"></ul></div>
+          <div class="card panel"><h4>What you must check here</h4><ul class="checks" id="checkList"></ul></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CATALOGUE -->
+<section id="catalogue">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">03</span>
+      <div><div class="kicker">The catalogue</div><h2>All 27 skills, grouped by when you reach for them.</h2></div>
+      <p class="lede">Search, filter and sort the set. Pin the ones you want into a stack, then export a single install command that pulls their dependencies too.</p>
+    </div>
+    <div class="card toolbar reveal">
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search skills, purposes, artifacts…  (press /)" autocomplete="off">
+        <span class="kbd">/</span>
+      </label>
+      <div class="seg" id="modeSeg"><button class="on" data-mode="all">All</button><button data-mode="user">User-invoked</button><button data-mode="model">Model-invoked</button></div>
+      <select class="sel" id="sortSel" aria-label="Sort">
+        <option value="flow">Sort: flow order</option><option value="az">Sort: A → Z</option>
+        <option value="group">Sort: group</option><option value="calls">Sort: most invoked</option>
+      </select>
+      <div class="seg" id="viewSeg"><button class="on" data-view="grid" title="Grid view">▦</button><button data-view="list" title="List view">☰</button></div>
+    </div>
+    <div class="chips reveal" id="catChips" style="margin-bottom:12px"></div>
+    <div class="views reveal">
+      <span class="lb">Saved views</span>
+      <button class="chip" data-viewpreset="main">Main flow</button>
+      <button class="chip" data-viewpreset="daily">Daily drivers</button>
+      <button class="chip" data-viewpreset="ref">Reference layer</button>
+      <button class="chip" data-viewpreset="plan">Planning &amp; shaping</button>
+      <button class="chip" id="stackBtn" data-viewpreset="stack">★ My stack (<span id="stackCount">0</span>)</button>
+      <span style="flex:1"></span>
+      <span class="count" id="count"></span>
+      <button class="btn sm ghost" id="exportBtn">Copy stack install</button>
+      <button class="btn sm ghost" id="dlBtn">Download stack.md</button>
+    </div>
+    <div class="grid-sk" id="skGrid"></div>
+    <div class="card empty" id="empty" style="display:none">
+      <p style="font-family:var(--m);color:var(--warm)">No skill matches that.</p>
+      <p style="margin:8px 0 16px">Try “spec”, “bug”, “review”, or clear the filters.</p>
+      <button class="btn sm ghost" id="clearFilters">Clear filters</button>
+    </div>
+  </div>
+</section>
+
+<!-- GRAPH -->
+<section id="graph">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">04</span>
+      <div><div class="kicker">Who calls whom</div><h2>The invocation graph.</h2></div>
+      <p class="lede">User-invoked skills orchestrate; model-invoked skills hold the reusable discipline. A user-invoked skill may call model-invoked ones — never another user-invoked one. Drag nodes, scroll to zoom, click to open a skill.</p>
+    </div>
+    <div class="graph-wrap">
+      <div class="canvas-box" id="canvasBox">
+        <canvas id="gcanvas"></canvas>
+        <div class="g-tip" id="gtip"></div>
+        <div class="g-legend" id="gLegend"></div>
+        <div class="g-hint">drag nodes · scroll to zoom · drag background to pan · click to open</div>
+      </div>
+      <div class="card g-controls">
+        <h4>Live controls</h4>
+        <div class="field"><div class="fl"><span>Repulsion</span><b id="gSpreadV">1400</b></div><input class="range" id="gSpread" type="range" min="400" max="4000" step="50" value="1400"></div>
+        <div class="field"><div class="fl"><span>Link length</span><b id="gLinkV">110</b></div><input class="range" id="gLink" type="range" min="50" max="240" step="5" value="110"></div>
+        <div class="field"><div class="fl"><span>Node size</span><b id="gSizeV">10</b></div><input class="range" id="gSize" type="range" min="5" max="20" step="1" value="10"></div>
+        <div class="field"><div class="fl"><span>Motion</span><b id="gSpeedV">0.90</b></div><input class="range" id="gSpeed" type="range" min="0.2" max="1" step="0.05" value="0.9"></div>
+        <div class="field"><div class="fl"><span>Glow</span><b id="gGlowV">14</b></div><input class="range" id="gGlow" type="range" min="0" max="34" step="1" value="14"></div>
+        <div class="field"><div class="fl"><span>Labels</span></div><select class="sel" id="gLabels"><option value="all">All labels</option><option value="hover">Hover &amp; neighbours</option><option value="none">No labels</option></select></div>
+        <div class="field"><div class="fl"><span>Highlight group</span></div><select class="sel" id="gCat"></select></div>
+        <div class="tog"><span>Arrowheads</span><button class="tswitch on" id="gArrows" role="switch" aria-checked="true"><i></i></button></div>
+        <div class="tog"><span>Router edges (/ask-matt)</span><button class="tswitch" id="gRouter" role="switch" aria-checked="false"><i></i></button></div>
+        <div class="tog"><span>Freeze layout</span><button class="tswitch" id="gFreeze" role="switch" aria-checked="false"><i></i></button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm ghost" id="gReset">Reset</button>
+          <button class="btn sm ghost" id="gShuffle">Shuffle</button>
+          <button class="btn sm" id="gExport">Export PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INSTALL -->
+<section id="install">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">05</span>
+      <div><div class="kicker">30-second setup</div><h2>Install once per agent. Configure once per repo.</h2></div>
+      <p class="lede">A plugin updates itself. <span class="mono">skills.sh</span> copies editable files into your project and you update them by hand. Pick one per agent — installing both gives you every skill twice.</p>
+    </div>
+    <div class="note reveal" style="margin-bottom:18px">
+      <span>⚠</span><div><b>One installation path per agent.</b> The Claude Code managed plugin and the editable-file install are different approaches. Running both in the same agent duplicates all 27 skills and burns context.</div>
+    </div>
+    <div class="inst-grid">
+      <div class="card panel reveal" style="padding:18px">
+        <h4 style="margin-bottom:12px">Step 1 — get the skills</h4>
+        <div class="tabs" id="instTabs">
+          <button class="tab on" data-inst="claude">Claude Code</button><button class="tab" data-inst="codex">Codex</button>
+          <button class="tab" data-inst="copilot">Copilot</button><button class="tab" data-inst="gemini">Gemini CLI</button><button class="tab" data-inst="npx">Any agent</button>
+        </div>
+        <div id="instPanels"></div>
+      </div>
+      <div class="card panel reveal" style="padding:18px;--dl:100ms">
+        <h4 style="margin-bottom:12px">Step 2 — run it once per repository</h4>
+        <div class="cmd" style="margin-bottom:12px"><span class="pfx">›</span><code>/setup-matt-pocock-skills</code><button class="copy" data-copy="/setup-matt-pocock-skills" aria-label="Copy">⧉</button></div>
+        <p style="font-size:13.8px;color:var(--muted);margin-bottom:14px">It asks three questions and writes the answers into <span class="mono" style="color:var(--cyan)">docs/agents/</span>. Every other skill reads that configuration at runtime, so nothing here is tied to GitHub.</p>
+        <table class="tbl">
+          <thead><tr><th>Setting</th><th>Recommended for a Rails + React repo</th></tr></thead>
+          <tbody>
+            <tr><td>issue tracker</td><td>GitHub Issues — or local markdown under <span class="mono">.scratch/</span> for spikes</td></tr>
+            <tr><td>triage labels</td><td>Reuse the labels you already triage with; <span class="mono">/triage</span> reads them</td></tr>
+            <tr><td>specs</td><td><span class="mono">docs/specs/</span></td></tr>
+            <tr><td>decisions</td><td><span class="mono">docs/adr/</span></td></tr>
+            <tr><td>glossary</td><td><span class="mono">GLOSSARY.md</span> at the root (was <span class="mono">CONTEXT.md</span> before v1.3)</td></tr>
+          </tbody>
+        </table>
+        <div class="note info" style="margin-top:14px"><span>ℹ</span><div>Already have an equivalent structure? Reconcile the paths first — do not let setup create a second set of docs.</div></div>
+      </div>
+    </div>
+    <div class="steps3">
+      <div class="card step3 reveal"><div class="sn">EDITABLE FILES</div><h4>Build the exact command</h4>
+        <p style="margin-bottom:10px">Pick an agent; the flag updates live. Add <span class="mono">--skill=</span> flags from your stack in the catalogue.</p>
+        <select class="sel" id="agentSel" style="width:100%;margin-bottom:10px">
+          <option value="">choose interactively</option><option value="cursor">cursor</option><option value="opencode">opencode</option>
+          <option value="devin">devin</option><option value="windsurf">windsurf</option><option value="amp">amp</option><option value="pi">pi</option>
+        </select>
+        <div class="cmd"><span class="pfx">$</span><code id="npxCmd">npx skills@latest add mattpocock/skills</code><button class="copy" id="npxCopy" aria-label="Copy">⧉</button></div>
+      </div>
+      <div class="card step3 reveal" style="--dl:90ms"><div class="sn">UPDATES</div><h4>Keep them current</h4>
+        <p style="margin-bottom:10px">Plugins update themselves. Editable installs do not — and an update overwrites local edits to frontmatter or a renamed directory.</p>
+        <div class="cmd"><span class="pfx">$</span><code>npx skills@latest update</code><button class="copy" data-copy="npx skills@latest update" aria-label="Copy">⧉</button></div>
+        <p style="margin-top:10px;font-size:13px">Re-run <span class="mono">add</span> to pick up newly published skills.</p>
+      </div>
+      <div class="card step3 reveal" style="--dl:180ms"><div class="sn">REPRODUCIBILITY</div><h4>Pin to a commit</h4>
+        <p style="margin-bottom:10px">Pin the installer and use a full SHA. <span class="mono">skills-lock.json</span> records the commit each skill came from.</p>
+        <div class="cmd"><span class="pfx">$</span><code>npx skills@1.10.1 add https://github.com/mattpocock/skills/tree/&lt;full-sha&gt;/skills/engineering/domain-modeling --copy</code><button class="copy" data-copy="npx skills@1.10.1 add https://github.com/mattpocock/skills/tree/<full-sha>/skills/engineering/domain-modeling --copy" aria-label="Copy">⧉</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PLAYBOOK -->
+<section id="playbook">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">06</span>
+      <div><div class="kicker">Adoption without surrender</div><h2>Layer them under your existing SDLC.</h2></div>
+      <p class="lede">These skills are working techniques, not governance. Keep lifecycle authority where it already lives, and let the skills supply the craft inside each authorised task.</p>
+    </div>
+    <div class="layers reveal" style="margin-bottom:22px">
+      <div class="layer" style="--accent:var(--violet)"><div><div class="who">Layer 1</div><h4>Your SDLC kit</h4></div><p>Lifecycle governance, task authorisation, policies and quality gates. It decides <em>whether</em> a task may run at all.</p><div class="auth">Authoritative for<br>authorisation &amp; release</div></div>
+      <div class="layer" style="--accent:var(--cyan)"><div><div class="who">Layer 2</div><h4>Matt Pocock skills</h4></div><p>Requirements discovery, specification, ticket slicing, TDD, debugging and two-axis review. They decide <em>how</em> the work is done.</p><div class="auth">Authoritative for<br>technique</div></div>
+      <div class="layer" style="--accent:var(--green)"><div><div class="who">Layer 3</div><h4>The coding agent</h4></div><p>Repository inspection, implementation, tests and evidence. Claude Code, Cursor, Codex, Copilot, Gemini — the skills are plain files, not a platform.</p><div class="auth">Authoritative for<br>execution</div></div>
+      <div class="layer" style="--accent:var(--amber)"><div><div class="who">Layer 4</div><h4>Repository &amp; CI</h4></div><p>Source, RSpec/Jest suites, ADRs, <span class="mono">GLOSSARY.md</span>, CI verification and human PR review. Nothing an agent says outranks a green pipeline and a human read.</p><div class="auth">Authoritative for<br>truth</div></div>
+    </div>
+    <div class="route-box">
+      <div class="card panel reveal">
+        <h4>Situation → skill router</h4>
+        <label class="search" style="margin-bottom:10px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--dim)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="routeSearch" placeholder="What are you trying to do?" autocomplete="off"></label>
+        <div class="route-list term-scroll" id="routeList"></div>
+      </div>
+      <div class="card panel reveal" style="--dl:90ms">
+        <h4>Pilot safety constraints <span id="safetyCount" class="mono" style="color:var(--green);float:right">0/8</span></h4>
+        <div class="bar" style="margin-bottom:12px"><i id="safetyBar"></i></div>
+        <ul class="safety" id="safetyList"></ul>
+        <div style="display:flex;gap:8px;margin-top:14px;align-items:center">
+          <button class="btn sm ghost" id="safetyReset">Reset checklist</button>
+          <span id="safetyState" class="mono" style="font-size:12px;color:var(--dim)">Run the pilot on one non-critical repo.</span>
+        </div>
+      </div>
+    </div>
+    <div class="inst-grid" style="margin-top:18px">
+      <div class="card panel reveal" style="padding:18px">
+        <h4>Opening prompt — a Rails feature, planning only</h4>
+        <p style="font-size:13.4px;color:var(--muted);margin:8px 0 12px">Type <span class="mono" style="color:var(--cyan)">/grill-with-docs</span>, then paste this. It forces the interview before any application code exists.</p>
+        <div class="cmd" style="max-height:290px;overflow:auto"><code id="railsPrompt"></code><button class="copy" id="railsCopy" aria-label="Copy prompt">⧉</button></div>
+      </div>
+      <div class="card panel reveal" style="padding:18px;--dl:90ms">
+        <h4>The pilot brief for your agent</h4>
+        <p style="font-size:13.4px;color:var(--muted);margin:8px 0 12px">Installation and an isolated pilot only. Changes to shared governance need separate approval.</p>
+        <div class="cmd" style="max-height:290px;overflow:auto"><code id="pilotBrief"></code><button class="copy" id="pilotCopy" aria-label="Copy brief">⧉</button></div>
+        <h4 style="margin-top:16px">Deliverables</h4>
+        <ul class="deliver" id="deliverList"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHANGELOG -->
+<section id="changelog">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-num">07</span>
+      <div><div class="kicker">Recently shipped</div><h2>The set is moving. Read before you upgrade.</h2></div>
+      <p class="lede">Renames are breaking: <span class="mono">to-prd</span> became <span class="mono">to-spec</span>, <span class="mono">decision-mapping</span> became <span class="mono">wayfinder</span>, and <span class="mono">CONTEXT.md</span> became <span class="mono">GLOSSARY.md</span>.</p>
+    </div>
+    <div class="timeline" id="timeline"></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap f-grid">
+    <div>
+      <div class="brand" style="font-size:16px"><span class="dot"></span>mattpocock<small>/skills</small></div>
+      <p class="f-note">An independent, interactive field guide to the skills collection. The skills themselves are MIT licensed and live in one repo; the source of truth is always the <span class="mono">SKILL.md</span> in front of your agent.</p>
+      <p class="f-note mono" style="color:var(--line2)">Trust the process. Verify the output.</p>
+    </div>
+    <div><h5>Source</h5>
+      <a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">github.com/mattpocock/skills ↗</a>
+      <a href="https://www.aihero.dev/skills" target="_blank" rel="noopener">aihero.dev/skills ↗</a>
+      <a href="https://agentskills.io" target="_blank" rel="noopener">Agent Skills format ↗</a>
+      <a href="https://github.com/mattpocock/skills/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Full changelog ↗</a>
+    </div>
+    <div><h5>Jump to</h5>
+      <a href="#flow">The chain</a><a href="#catalogue">Catalogue</a><a href="#graph">Invocation graph</a><a href="#playbook">Adoption playbook</a>
+      <a href="#top" id="toTop">Back to top ↑</a>
+    </div>
+  </div>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drTitle">
+  <div class="dr-head">
+    <div class="dr-top">
+      <span class="dotc" id="drDot"></span>
+      <h3 class="dr-title" id="drTitle">/skill</h3>
+      <span class="mode user" id="drMode">user</span>
+      <div class="dr-nav">
+        <button class="icon-btn" id="drPrev" aria-label="Previous skill">‹</button>
+        <button class="icon-btn" id="drNext" aria-label="Next skill">›</button>
+        <button class="icon-btn" id="drClose" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div class="dr-tabs" id="drTabs">
+      <button class="chip on" data-tab="overview">Overview</button><button class="chip" data-tab="run">Run it</button>
+      <button class="chip" data-tab="signals">It’s working if</button><button class="chip" data-tab="watch">Watch-outs</button>
+    </div>
+  </div>
+  <div class="dr-body term-scroll" id="drBody"></div>
+  <div class="dr-foot">
+    <button class="btn sm ghost" id="drPin">☆ Add to stack</button>
+    <button class="btn sm ghost" id="drCopy">Copy install</button>
+    <a class="btn sm" id="drSource" href="https://github.com/mattpocock/skills" target="_blank" rel="noopener" style="margin-left:auto">SKILL.md ↗</a>
+  </div>
+</aside>
+
+<div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="pal-in"><span class="mono" style="color:var(--green)">›</span><input id="palInput" placeholder="Jump to a skill or section…" autocomplete="off"><span class="kbd">esc</span></div>
+  <div class="pal-list term-scroll" id="palList"></div>
+</div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+"use strict";
+const GROUPS={
+  start:{name:"Getting Started",color:"#35D6FF",note:"Set up once, then find your way around."},
+  flow:{name:"The Main Flow",color:"#7C5CFF",note:"The idea → ship spine, in order."},
+  shaping:{name:"Shaping",color:"#FF4FD8",note:"Explore an open question, produce a decision."},
+  eng:{name:"Engineering",color:"#3DF07A",note:"Keep the codebase and issue list healthy."},
+  prod:{name:"Productivity",color:"#FFB020",note:"Human-facing workflows, not about code."},
+  ref:{name:"Reference",color:"#FF6B5A",note:"The reusable layer other skills invoke."}
+};
+const SKILLS=[
+{id:"setup-matt-pocock-skills",dir:"engineering",g:"start",mode:"user",daily:true,tag:"Set up one repo so the other skills know how it works.",
+ does:"Run once per repository. It asks which issue tracker you use, which labels you apply when you triage, and where documents should live, then writes those answers into docs/agents/ so every other skill reads the same configuration at runtime.",
+ when:"Before anything else, in a repo you have not configured yet. Re-run it after an upgrade to refresh the tracker templates.",
+ calls:[],artifacts:["docs/agents/issue-tracker.md","Triage label vocabulary","Doc locations for specs, ADRs and the glossary"],
+ signals:["Every other skill finds the tracker without asking you again.","The tracker doc describes the tool you actually use — GitHub, GitLab, Jira or local markdown.","Existing documentation is reconciled, not duplicated."],
+ watch:["Do not let it create a second docs structure if your repo already has an equivalent.","An older issue-tracker.md predates sub-issues and native blocking links; re-run setup to refresh it."]},
+{id:"ask-matt",dir:"engineering",g:"start",mode:"user",daily:false,tag:"Find out which skill to use for the situation you are in.",
+ does:"A router over the user-invoked skills in the repo. Describe where you are and it names the flow to run next, rather than leaving you to guess between five plausible commands.",
+ when:"Whenever you are unsure whether to grill, spec, ticket, build or review.",
+ calls:[],artifacts:[],
+ signals:["It names one flow, not a menu of five.","Where the router and a SKILL.md disagree, the SKILL.md is right."],
+ watch:["It routes; it does not run the work."]},
+{id:"grill-with-docs",dir:"engineering",g:"flow",mode:"user",daily:true,tag:"Get interviewed about a plan, and record the decisions.",
+ does:"The interview /grill-me runs, pointed at a codebase. Resolved terms land in GLOSSARY.md the moment they settle, not in a batch at the end; decisions that are hard to reverse, surprising without context and a real trade-off become ADRs.",
+ when:"At the start of a change, in a repo, when the plan is fuzzy and the words are not settled. Single-session planning — use /wayfinder when the effort spans sessions.",
+ calls:["grilling","domain-modeling"],artifacts:["GLOSSARY.md (term by term, during the session)","docs/adr/NNNN-*.md for decisions that pass all three gates"],
+ signals:["The glossary changes during the session, not in one lump at the end.","It reads as pure vocabulary — no implementation detail, no spec prose.","Questions the codebase can answer are answered by reading the codebase.","You get few or no ADRs, and the ones you get are decisions you would hate to argue again."],
+ watch:["Most decisions live only in the conversation. Hand the same thread to /to-spec — do not clear it.","If every question arrives at once with no paper trail, its two dependencies did not load.","Inside another orchestration layer the file-writing half can silently not happen."]},
+{id:"to-spec",dir:"engineering",g:"flow",mode:"user",daily:true,tag:"Turn an agreed conversation into a written spec.",
+ does:"Synthesises the thread, the codebase, GLOSSARY.md and the ADRs into one spec on your issue tracker. It does not interview you — the deciding is already done. Before it writes prose it sketches the test seams and checks them with you.",
+ when:"When the build spans several sessions. If it fits one context window, skip the spec and go straight to /implement.",
+ calls:[],artifacts:["Spec issue on your tracker, labelled ready-for-agent","The agreed test seams every later skill is held to"],
+ signals:["It starts writing instead of asking a new round of questions.","It shows you the seams first, and proposes as few as it can.","You remember making every decision in it. It invented nothing to fill a section.","The out-of-scope section lists real refusals."],
+ watch:["ready-for-agent means “no further triage needed”, not a work order — AFK agents will try to build the whole spec.","Run /to-tickets in the same window; a large spec can truncate when it is fetched back.","The template fits features better than refactors; use the implementation-decisions sections for architectural work."]},
+{id:"to-tickets",dir:"engineering",g:"flow",mode:"user",daily:true,tag:"Split a spec into small tickets an agent can build.",
+ does:"Breaks the plan into tracer-bullet tickets: one narrow but complete path through every layer, demoable on its own, sized for a single fresh context window. Each ticket declares its blocking edges, published as native links where the tracker has them.",
+ when:"After /to-spec, in the same context window — or straight from the conversation when no spec was written.",
+ calls:[],artifacts:[".scratch/<feature>/issues/NN-slug.md in local mode","Tracker sub-issues with native blocked-by links"],
+ signals:["Every ticket answers “what can I demo when this is done?” with behaviour, not a layer.","The numbered list comes back with blockers before anything is published.","The top ticket has no blockers and can start immediately.","Prefactoring is ordered first, not mixed into feature tickets."],
+ watch:["Over-decomposition is the most reported problem — merge tickets at the quiz step.","Layer-sliced tickets are the anti-pattern the skill exists to prevent.","Wide mechanical refactors sequence as expand → migrate → contract instead."]},
+{id:"implement",dir:"engineering",g:"flow",mode:"user",daily:true,tag:"Build a finished spec into code, test-first.",
+ does:"Reads the ticket and its spec, drives /tdd at the pre-agreed seams, typechecks as it goes, runs the full suite once at the end, then /code-review, and commits to the current branch. It never reopens the plan.",
+ when:"One ticket per fresh session: /implement #42, clearing context between tickets. Point it at a spec directly only when the build is small.",
+ calls:["tdd","code-review"],artifacts:["A commit on the branch you are already on","Tests at the seams agreed upstream"],
+ signals:["It restates the ticket before building, rather than asking what to build.","A real tdd skill call appears in the trace, not just tests in the diff.","Typechecks and single files run repeatedly; the full suite runs once near the end.","The diff is one vertical slice, not several tickets swept together."],
+ watch:["It does not close the ticket or tick acceptance criteria — you do, or nothing ever looks unblocked.","It commits to whatever branch you are on. Check first.","Two sessions in one checkout share HEAD, the index and refs/stash. Use worktrees, or one at a time."]},
+{id:"code-review",dir:"engineering",g:"flow",mode:"model",daily:true,tag:"Review a diff against your standards and against the spec.",
+ does:"Two axes, two sub-agents: Standards asks whether the code follows how this repo writes code (documented rules plus a twelve-smell Fowler baseline); Spec asks whether it does what the originating issue asked. It never merges or ranks the axes.",
+ when:"On any branch, PR or working tree since a fixed point you name. Prefer a fresh session — same-context review is confirmation bias with a slash command.",
+ calls:[],artifacts:["A report with separate ## Standards and ## Spec blocks","A worst issue per axis, and no overall winner"],
+ signals:["It refuses a bad ref or an empty diff before spawning anything.","Every finding cites a standards rule, a named smell plus its hunk, or a line of the spec.","With no spec available the Spec block says so instead of inventing requirements."],
+ watch:["Name clash with Claude Code’s bundled /code-review: set disableBundledSkills, or fork it under a new name.","Sub-agents can re-invoke the skill and fan out; add a no-delegation line to both briefs.","Findings are hypotheses. Read the citation before you act, and do not loop until it comes back clean — it never will."]},
+{id:"retro",dir:"engineering",g:"flow",mode:"user",daily:false,tag:"Look back on a session and suggest repo improvements.",
+ does:"Reads the session record, finds the moments where the agent struggled, and proposes fixes to its environment — navigation pointers, automated checks, coding standards, tooling — most severe first. It changes nothing until you pick a candidate.",
+ when:"After a session that was harder than it should have been. A smooth build has little to teach.",
+ calls:["writing-for-agents"],artifacts:["Proposed checks, pointers and CODING_STANDARDS.md rules (only on approval)"],
+ signals:["Every candidate points back to a specific moment in the session.","Mechanical violations become failing checks; only judgement calls become prose.","Your AGENTS.md gets shorter over time, not longer."],
+ watch:["It does not audit the rules it proposed last month. Prune checks yourself.","Standards belong to the reviewer, not to a file that loads into every session."]},
+{id:"wayfinder",dir:"engineering",g:"shaping",mode:"user",daily:false,tag:"Chart a large effort as a map of decisions, and settle them.",
+ does:"Charts an effort too big for one session as a map issue with decision tickets, a fog-of-war section and a frontier of unblocked work. It plans and does not build; a cleared map rejoins the chain at /to-spec.",
+ when:"Greenfield or large multi-session work whose route is unclear. Session count is the test, not project size.",
+ calls:["grilling","domain-modeling","prototype","research"],artifacts:["A wayfinder:map issue and its child decision tickets","Resolution comments and one-line entries in Decisions so far"],
+ signals:["The destination is agreed before a single ticket exists.","Every open ticket reads as a question, never “build the X”.","Not yet specified shrinks as fog graduates into tickets.","The session that finishes the map points you to a spec, not a pull request."],
+ watch:["Agents write product code inside maps. Read the Notes on any map you did not chart yourself.","Scope the map to one bounded destination or the later tickets rot.","Prototype aggressively — it is prototypemaxxing, not planmaxxing."]},
+{id:"prototype",dir:"engineering",g:"shaping",mode:"model",daily:false,tag:"Answer a design question with code you then delete.",
+ does:"Builds a throwaway artifact — one shareable HTML file for state and logic questions, or several radically different UI variations toggleable from one route — to settle a question that talking cannot.",
+ when:"A wayfinder prototype ticket, or any moment where “how should this behave?” is blocking a decision.",
+ calls:[],artifacts:["A throwaway prototype, deleted once the decision is recorded"],
+ signals:["The artifact answers one named question.","The decision is written down; the code is not kept."],
+ watch:["Agents sometimes pick the winning variation themselves and close the ticket. That choice is yours."]},
+{id:"research",dir:"engineering",g:"shaping",mode:"model",daily:false,tag:"Get a cited answer, read from primary sources.",
+ does:"Investigates a question against high-trust primary sources as a background agent and captures the findings as a cited Markdown file in the repo.",
+ when:"A fact outside the working directory is blocking a decision. It runs on its own branch so the reading stays out of your session.",
+ calls:[],artifacts:["A cited Markdown findings file","A research/<name> branch"],
+ signals:["Every claim carries a source you can open.","The findings land in the repo, not only in chat."],
+ watch:["Trust but verify: open the citation before you build on the answer."]},
+{id:"improve-codebase-architecture",dir:"engineering",g:"eng",mode:"user",daily:true,tag:"Find the modules worth refactoring, as a visual report.",
+ does:"Surveys recently-changed paths for deepening opportunities — shallow modules that could become deep ones — filters them with the deletion test, and writes a self-contained HTML report. Then it grills you on the candidate you pick. No code changes.",
+ when:"Every few days as upkeep, before a big build (“how can we make this change easy?”), or as a brownfield audit.",
+ calls:["codebase-design","grilling","domain-modeling"],artifacts:["<tmpdir>/architecture-review-<timestamp>.html","GLOSSARY.md updates, and an optional ADR for a rejected candidate"],
+ signals:["Candidates name your domain’s concepts, not invented class names.","They sit in files you edited recently, not in parts of the repo nobody touches.","No code changed; the only new file is the report.","It stops after the report and asks which candidate you want."],
+ watch:["Say “don’t grill me, just show the report” if you only want the survey.","The report loads Tailwind and Mermaid from CDNs; ask for inline CSS and hand-built SVG offline.","It rarely concludes the codebase is fine — read the strength badges."]},
+{id:"diagnosing-bugs",dir:"engineering",g:"eng",mode:"model",daily:true,tag:"Diagnose a hard bug, starting from a repro that fails.",
+ does:"A disciplined, phase-gated loop: build a feedback loop that goes red on this bug → minimise → hypothesise → instrument → fix → regression-test.",
+ when:"Something is broken and you do not know why, including performance regressions.",
+ calls:[],artifacts:["A repro that fails for the right reason","A regression test that fails without the fix"],
+ signals:["A red repro exists before any fix is attempted.","Each phase is gated rather than skipped.","The regression test is checked against the unfixed code."],
+ watch:["If there is no seam to lock the bug down, it sends you to /improve-codebase-architecture."]},
+{id:"triage",dir:"engineering",g:"eng",mode:"user",daily:false,tag:"Sort raw issues into work someone can pick up.",
+ does:"Moves issues through a state machine of triage roles, using the label vocabulary you configured during setup.",
+ when:"Work arrived from someone else. Tickets produced by /to-tickets are agent-ready by construction — do not triage those.",
+ calls:["grilling"],artifacts:["Labelled, triaged issues in a state someone can act on"],
+ signals:["Labels match the vocabulary in docs/agents/.","Each issue ends in a state a human or an agent can pick up."],
+ watch:["It needs the triage labels from /setup-matt-pocock-skills."]},
+{id:"wizard",dir:"engineering",g:"eng",mode:"model",daily:false,tag:"Generate a script that walks a human through setup.",
+ does:"Writes an interactive bash wizard for the steps only a human can perform: provisioning infrastructure, credentials and CI secrets, unfamiliar third-party dashboards, one-off migrations and cutovers.",
+ when:"The work needs a human with access you should not hand to an agent.",
+ calls:[],artifacts:["An interactive bash wizard with explicit, checkable steps"],
+ signals:["Every step says what to do and how to verify it.","Secrets stay with the human operator."],
+ watch:["Read the generated script before you run it."]},
+{id:"implement-spec",dir:"engineering",g:"eng",mode:"user",daily:false,tag:"Build a whole spec at once, with parallel subagents.",
+ does:"Reads the blocking edges as a task graph and hands every ticket on the ready frontier to an implementer subagent in its own worktree, merging the results onto one integration branch, then closes out with /code-review.",
+ when:"A whole spec in one run, instead of one /implement session per ticket.",
+ calls:["tdd","code-review"],artifacts:["One integration branch carrying every ticket","Per-ticket worktrees, merged as their blockers close"],
+ signals:["Parallelism follows the real blocking edges, not guesswork.","Review runs once over the whole integration branch."],
+ watch:["New in v1.3 — start on a non-critical spec.","Concurrency multiplies token spend; right-size the tickets upstream first."]},
+{id:"grill-me",dir:"productivity",g:"prod",mode:"user",daily:true,tag:"Align on an idea before committing to it.",
+ does:"A relentless interview, one round of questions at a time, until every branch of the design tree is resolved. No repo and no files: the output is shared understanding.",
+ when:"Any plan or design, code or not, when you are not in a working directory.",
+ calls:["grilling"],artifacts:["The conversation itself — nothing is written to disk"],
+ signals:["One round of questions, then it waits for you.","Questions come with a recommendation, not a blank prompt.","Nothing gets implemented."],
+ watch:["It writes nothing. Hand the thread to /to-spec or /handoff before you clear it."]},
+{id:"handoff",dir:"productivity",g:"prod",mode:"user",daily:false,tag:"Write up a long session so another agent can continue it.",
+ does:"Compacts the current conversation into a handoff document another agent can pick up cold, including what is decided and what is still open.",
+ when:"The session has grown past the smart zone, or a side quest appears mid-build.",
+ calls:[],artifacts:["A handoff document"],
+ signals:["A fresh session continues without you re-explaining the work.","Open questions and next steps are explicit."],
+ watch:["A handoff is a snapshot — name what is still undecided, or the next agent will decide it for you."]},
+{id:"to-questionnaire",dir:"productivity",g:"prod",mode:"user",daily:false,tag:"Turn open questions into a doc someone else fills in.",
+ does:"Produces a Markdown questionnaire for the one person who can answer, filled in async or together over a meeting. It grills you about the send — who it is for and what you need back — not about the subject.",
+ when:"A decision is blocked on knowledge that lives in someone else’s head.",
+ calls:[],artifacts:["A Markdown questionnaire"],
+ signals:["Every question is answerable by that person.","Each answer maps to a decision you have to make."],
+ watch:["Keep it short enough to be answered in one sitting."]},
+{id:"teach",dir:"productivity",g:"prod",mode:"user",daily:false,tag:"Learn a topic across many sessions that build on each other.",
+ does:"Uses the current directory as a stateful teaching workspace and teaches a skill or concept over multiple sessions that build on each other.",
+ when:"You want to actually learn the thing the agent keeps doing for you.",
+ calls:[],artifacts:["A teaching workspace in the current directory"],
+ signals:["Each session builds on the last one’s state.","You are asked to produce, not only to read."],
+ watch:["Give it a dedicated directory so the workspace does not pollute a product repo."]},
+{id:"wait-what",dir:"productivity",g:"prod",mode:"user",daily:true,tag:"Ask the agent to say that again, in plain English.",
+ does:"The agent re-pitches the message that did not land, with the context you were missing, in plain English, using your GLOSSARY.md vocabulary.",
+ when:"The moment a message does not land. Added in v1.2 for model verbosity.",
+ calls:[],artifacts:[],
+ signals:["The second explanation is shorter and uses your project’s words."],
+ watch:["If it is still opaque, your glossary is missing the term — go back to /domain-modeling."]},
+{id:"writing-for-agents",dir:"productivity",g:"prod",mode:"model",daily:false,tag:"How to write skills and other documents agents read.",
+ does:"The writing discipline for SKILL.md, AGENTS.md and CLAUDE.md, and any document an agent reaches by a pointer.",
+ when:"You are authoring or editing a skill, or /retro is proposing a steering file.",
+ calls:[],artifacts:[],
+ signals:["Instructions are imperative and checkable.","Pointers replace duplicated prose."],
+ watch:["Every line you add to AGENTS.md loads into every session, relevant or not."]},
+{id:"pr",dir:"engineering",g:"ref",mode:"model",daily:false,tag:"The shape a pull request body should take.",
+ does:"A summary as the smallest visual that makes the change clear, before/after evidence that it works, and a merge-danger call: one-way or two-way door, plus blast radius.",
+ when:"Reviewed work is going up as a pull request.",
+ calls:[],artifacts:["A pull request body"],
+ signals:["Evidence, not adjectives.","The merge-danger call is explicit."],
+ watch:["New in v1.3."]},
+{id:"codebase-design",dir:"engineering",g:"ref",mode:"model",daily:true,tag:"The vocabulary for designing deep modules.",
+ does:"Shared discipline and vocabulary — module, interface, depth, seam, adapter, leverage, locality — for putting a lot of behaviour behind a small interface at a clean seam, testable through that interface.",
+ when:"Reached for by /tdd and /improve-codebase-architecture. It is a reference, not a session driver.",
+ calls:[],artifacts:[],
+ signals:["Seams are named before tests are written.","Interfaces stay small while behaviour grows behind them."],
+ watch:["Handed to a fresh agent as a task it invents a process and runs long. Run a driver skill and let it use this one."]},
+{id:"domain-modeling",dir:"engineering",g:"ref",mode:"model",daily:true,tag:"Sharpen the words a project uses, and write them down.",
+ does:"Challenges terms against the glossary, stress-tests them with edge-case scenarios, and updates GLOSSARY.md and ADRs inline as terms resolve.",
+ when:"Invoked by the grilling skills whenever a term needs settling.",
+ calls:[],artifacts:["GLOSSARY.md","docs/adr/ for decisions that pass the three gates"],
+ signals:["The glossary stays pure vocabulary.","Names in the code match the words in the glossary."],
+ watch:["A glossary is not a spec. Keep implementation detail out of it."]},
+{id:"grilling",dir:"productivity",g:"ref",mode:"model",daily:true,tag:"The interview other skills run to stress-test a plan.",
+ does:"The reusable interview primitive behind grill-me, grill-with-docs, triage, wayfinder and improve-codebase-architecture: a round of questions, then wait, then the next round, until every branch resolves.",
+ when:"Model-invoked. You rarely type it directly.",
+ calls:[],artifacts:[],
+ signals:["One round at a time, then it stops for you.","Each question carries a recommendation.","It reads the codebase instead of asking you what it could look up."],
+ watch:["If every question arrives at once, this skill did not load."]},
+{id:"tdd",dir:"engineering",g:"ref",mode:"model",daily:true,tag:"The rules of the red-green-refactor loop.",
+ does:"One failing test at one pre-agreed seam, then just enough code to pass it, then the next behaviour. It carries the standards that make tests worth keeping, and refuses to write a test at a seam you have not confirmed.",
+ when:"A concrete behaviour with inputs and observable outputs. /implement drives it per ticket; you can also invoke it alone.",
+ calls:["codebase-design"],artifacts:["Tests at the agreed seams — the skill writes no files of its own"],
+ signals:["It names the seams it intends to test at, and waits, before any test file exists.","One test goes red, gets just enough code, and only then does the next appear.","Test names read as capabilities, not internals.","Expected values are literals traceable to the spec.","Mocks appear only at external boundaries, never around your own modules."],
+ watch:["The refactor step was removed in June 2026 — refactoring now belongs to /code-review.","Seam choices arrive as bare labels; ask for the trade-offs before answering.","No instruction makes an agent comply 100% of the time. Watch the run."]}
+];
+const ROUTER_TARGETS=["grill-with-docs","to-spec","to-tickets","implement","code-review","retro","wayfinder"];
+const SCENARIOS=[
+{id:"rails",label:"Rails · idempotent webhook intake",stages:[
+ {s:"grill-with-docs",t:"Align, and write the language down",lines:[["cmd","/grill-with-docs"],["note","Reading app/services, app/jobs, config/routes.rb, GLOSSARY.md…"],["q","Round 1 — is a duplicate the same provider event id, or the same payload hash?"],["q","Round 1 — one shared signing secret or one per provider? (recommend per-provider)"],["ok","Term settled: delivery = one provider HTTP attempt. event = the deduplicated business fact."],["file","GLOSSARY.md += delivery, event, intake window"],["q","Round 2 — must events apply in provider order, or is last-write-wins acceptable?"],["warn","Hard to reverse + surprising + a real trade-off → ADR proposed."],["file","docs/adr/0007-idempotent-webhook-intake.md"],["note","Planning only. No application code exists yet."]],
+  files:[["GLOSSARY.md","edit"],["docs/adr/0007-idempotent-webhook-intake.md","new"]],
+  checks:["The glossary changed during the session, term by term.","Every decision you care about is still in this thread — do not clear it.","Few or no ADRs is normal: all three gates must pass."]},
+ {s:"to-spec",t:"Record the decisions, agree the seams",lines:[["cmd","/to-spec"],["note","Synthesising the thread + GLOSSARY.md + ADR-0007. No new interview."],["q","Seams before prose: WebhookIntake#call — one seam, already public. Confirm?"],["ok","Seam agreed: 1. Existing seams preferred over new ones."],["file","issue #212 — Spec: idempotent webhook intake  [ready-for-agent]"],["note","Out of scope: replay UI, provider onboarding, cross-region ordering."],["warn","ready-for-agent means “no further triage”, not a work order. Exclude the parent spec from AFK agents."]],
+  files:[["issue #212 · spec","new"],["docs/specs/webhook-intake.md","new"]],
+  checks:["It writes instead of asking a new round of questions.","Read the seams and the out-of-scope section first.","Every decision in it is one you remember making."]},
+ {s:"to-tickets",t:"Cut tracer bullets, not layers",lines:[["cmd","/to-tickets"],["note","Same context window — the spec is never fetched back."],["ok","Prefactor first: extract ProviderSignatureVerifier behind one interface."],["note","01 verify + persist a delivery — blocked by 00"],["note","02 dedupe on event id, replay-safe — blocked by 01"],["note","03 retry with exponential backoff — blocked by 02"],["q","Quiz: is the granularity right? What can you demo when 02 lands?"],["file","issues #213–#216 · sub-issues of #212 · native blocked-by links"],["warn","A ticket with no demo answer is a horizontal slice. Send it back."]],
+  files:[["issues #213–#216","new"],[".scratch/webhook-intake/issues/","new"]],
+  checks:["Every ticket answers “what can I demo?” with behaviour.","The top ticket has no blockers.","Nothing is published until you approve the numbered list."]},
+ {s:"implement",t:"One ticket, red → green, commit",lines:[["cmd","/implement #214"],["note","Ticket: dedupe on event id, replay-safe · spec #212 · branch feat/webhook-intake"],["ok","tdd → seam WebhookIntake#call, agreed in the spec"],["warn","RED   spec/services/webhook_intake_spec.rb:24 — duplicate delivery creates two events"],["ok","GREEN 1 example, 0 failures — minimal implementation"],["ok","RED → GREEN next behaviour: concurrent deliveries, unique index rescues"],["note","rubocop ✓ · full suite once: 412 examples, 0 failures"],["ok","code-review → Standards ✓ · Spec ✓ (2 judgement-call smells)"],["file","commit 8f21c4d on feat/webhook-intake"],["warn","The ticket is still open. /implement never closes it or ticks the criteria — you do."]],
+  files:[["app/services/webhook_intake.rb","edit"],["spec/services/webhook_intake_spec.rb","new"],["db/migrate/…_unique_delivery_index.rb","new"]],
+  checks:["A real tdd call is in the trace, not just tests in the diff.","The diff is one vertical slice through every layer.","You close the ticket and reconcile the acceptance criteria."]},
+ {s:"code-review",t:"Two axes, no blended verdict",lines:[["cmd","/code-review main"],["note","merge-base resolved · 9 files, +284 −31 · spawning two sub-agents"],["ok","Standards reads CODING_STANDARDS.md + the twelve-smell baseline"],["warn","Standards — possible Feature Envy: WebhookIntake#verify reaches into provider config (webhook_intake.rb:41)"],["ok","Spec — #212 line 34 “retries must not duplicate business operations” — satisfied"],["warn","Spec — scope creep: a replay endpoint was added; §Out of scope forbids it"],["note","Worst issue per axis. One axis can pass while the other fails."]],
+  files:[["review-main.md","new"]],
+  checks:["Two separate blocks, never one merged list.","Every finding carries a citation you can open.","Run it in a fresh session for an independent read."]},
+ {s:"retro",t:"Improve the environment, not the code",lines:[["cmd","/retro"],["note","Reading this session: 20 tool calls to find the retry job; one missed spec line."],["ok","1 (severe) → navigation pointer: app/jobs/README.md → retry conventions"],["ok","2 → automated check: CI asserts the unique index on deliveries(provider_event_id)"],["ok","3 → CODING_STANDARDS.md rule for the reviewer: nothing beyond the spec’s scope"],["warn","Proposals only. Nothing changes until you pick a candidate."],["note","AGENTS.md gets shorter, not longer. Mechanical violations become checks."]],
+  files:[["CODING_STANDARDS.md","edit"],[".github/workflows/ci.yml","edit"],["AGENTS.md","edit"]],
+  checks:["Each candidate traces to a moment in this session.","A check that already exists gets connected, not rebuilt.","You prune the rules it proposed last month."]}]},
+{id:"ts",label:"TypeScript · deepen the pricing module",stages:[
+ {s:"improve-codebase-architecture",t:"Survey the hot paths",lines:[["cmd","/improve-codebase-architecture  how can we make tiered pricing easy to change?"],["note","Reading recent commit history → hot paths: src/pricing/**, src/cart/**"],["ok","Deletion test applied to 14 modules → 5 candidates"],["file","/tmp/architecture-review-1791284400.html"],["note","Strong — deepen PricingEngine: 11 call sites re-implement tier resolution"],["note","Worth exploring — CartTotals leaks its rounding seam"],["note","Speculative — rename Money helpers"],["q","Top recommendation: PricingEngine. Which candidate do you want to explore?"],["warn","No code changed. This is a survey, not a rescue."]],
+  files:[["/tmp/architecture-review-….html","new"]],
+  checks:["Candidates name your concepts, not invented class names.","They live in files you actually edit.","If every badge says Speculative, it found nothing."]},
+ {s:"grill-with-docs",t:"Settle the interface and the words",lines:[["cmd","/grill-with-docs  candidate 1 — deepen PricingEngine"],["q","Interface: quote(cart) → Money, or resolve(cart, tier) → LineItem[]?"],["ok","Term settled: quote = a priced cart with the tier applied, before tax."],["file","GLOSSARY.md += quote, tier break, rounding seam"],["q","Which tests survive the deepening — the 3 seam tests, or the 41 unit tests?"],["file","docs/adr/0009-pricing-engine-seam.md"]],
+  files:[["GLOSSARY.md","edit"],["docs/adr/0009-pricing-engine-seam.md","new"]],
+  checks:["The glossary stays pure vocabulary.","The decision is one you would hate to argue again.","The thread carries the rest — keep it."]},
+ {s:"to-tickets",t:"Expand · migrate · contract",lines:[["cmd","/to-tickets"],["note","The plan lives in the thread — no spec needed at this size."],["ok","00 prefactor: move tier resolution behind PricingEngine.quote (expand)"],["note","01 migrate src/cart callers — blocked by 00"],["note","02 migrate src/checkout callers — blocked by 00"],["note","03 contract: delete resolveTiers() — blocked by 01, 02"],["warn","A wide refactor cannot land as one vertical slice. Expand–contract keeps CI green."]],
+  files:[[".scratch/pricing-engine/issues/00-expand.md","new"],[".scratch/pricing-engine/issues/03-contract.md","new"]],
+  checks:["Prefactoring is ordered first.","Each migrate batch is sized by blast radius.","The contract ticket is blocked by every batch."]},
+ {s:"implement",t:"One batch per fresh session",lines:[["cmd","/implement 01"],["warn","RED   pricing.quote.test.ts — tier break at 10 units returns 9_00"],["ok","GREEN 1 passed · minimal implementation"],["ok","RED → GREEN currency rounding at the seam"],["note","tsc --noEmit ✓ · vitest run (full) once: 128 passed"],["ok","code-review → Standards ✓ Spec ✓"],["file","commit 3ad91f2 on refactor/pricing-engine"]],
+  files:[["src/pricing/engine.ts","edit"],["src/pricing/quote.test.ts","new"],["src/cart/totals.ts","edit"]],
+  checks:["One ticket, one context window, one commit.","Expected values come from the spec, not from the implementation.","Clear context before the next ticket."]},
+ {s:"code-review",t:"Standards and spec, separately",lines:[["cmd","/code-review main"],["ok","Standards — no documented breaches; 1 smell: Middle Man in CartTotals"],["warn","Spec — ticket 03 is not in this diff; the contract step is still open"],["note","Two blocks, two worst issues. Findings are hypotheses — read the citations."]],
+  files:[["review-main.md","new"]],
+  checks:["Nothing your linter already enforces shows up here.","The repo’s own standards override the generic baseline.","Do not loop until clean; act on cited leads, then stop."]},
+ {s:"retro",t:"Turn the struggle into a check",lines:[["cmd","/retro"],["ok","1 → check: eslint rule banning direct resolveTiers() imports"],["ok","2 → pointer from AGENTS.md to src/pricing/README.md (7 lines removed)"],["warn","It never prunes last month’s rules. You still have to."]],
+  files:[[".eslintrc.cjs","edit"],["AGENTS.md","edit"]],
+  checks:["Mechanical violations become failing checks.","Steering files shrink.","Every proposal is traceable to this session."]}]},
+{id:"green",label:"Greenfield · metered billing (wayfinder on-ramp)",stages:[
+ {s:"wayfinder",t:"Chart the map before the build",lines:[["cmd","/wayfinder"],["q","Destination first: what does the end of this map look like?"],["ok","Destination: a spec for metered billing that a fresh session can build."],["file","issue #40 wayfinder:map — destination · decisions · fog · out of scope"],["note","#41 wayfinder:grilling (HITL) — what is a billable unit?"],["note","#42 wayfinder:research (AFK) — how do Stripe and AWS meter partial units?"],["note","#43 wayfinder:prototype (HITL) — how should the usage graph behave?"],["note","fog: proration on plan change · currency at the period boundary"],["warn","Every ticket is a question. “Build X” is mis-typed and belongs downstream."]],
+  files:[["issue #40 · map","new"],["issues #41–#43 · decision tickets","new"]],
+  checks:["The destination is agreed before any ticket exists.","The frontier is visible in the tracker without opening the map.","One ticket per session; claim it by assigning it."]},
+ {s:"prototype",t:"Answer what talking cannot",lines:[["cmd","resolve #43 with /prototype"],["file","prototype/usage-graph.html — one shareable file"],["note","Three radically different behaviours toggleable from one route."],["q","Which behaviour is right? The choice is yours, not the agent’s."],["ok","Decision: hourly buckets; hover reveals the raw events."],["file","#43 resolution comment · closed · map updated"]],
+  files:[["prototype/usage-graph.html","new"],["issue #43 · resolution","edit"]],
+  checks:["The prototype answers one named question.","The decision is recorded; the code is thrown away.","The map’s Decisions-so-far gains exactly one line."]},
+ {s:"to-spec",t:"Collapse the map into one document",lines:[["cmd","/to-spec #40"],["note","Reading the map’s linked decisions — not the individual tickets."],["q","Seams: UsageAggregator#rollup and BillingPeriod#close. Two. Confirm?"],["file","issue #48 — Spec: metered billing v1  [ready-for-agent]"],["warn","Looping a map straight into /implement loses the linked detail."]],
+  files:[["issue #48 · spec","new"]],
+  checks:["Feed it the map issue, not the decision tickets.","Seams are agreed here, not during implementation.","Out-of-scope lines are the most useful ones on the page."]},
+ {s:"to-tickets",t:"Slice the spec into tracer bullets",lines:[["cmd","/to-tickets #48"],["ok","6 tracer-bullet tickets · native blocking edges · prefactor first"],["note","#49 rollup hourly buckets → #50 close period → #51 invoice line → …"],["q","Quiz: what can you demo when #50 lands?"]],
+  files:[["issues #49–#54","new"]],
+  checks:["Each ticket fits one fresh context window.","Blocking edges are real, not decorative.","Nothing is a file path or a line number."]},
+ {s:"implement-spec",t:"Work the ready frontier in parallel",lines:[["cmd","/implement-spec #48"],["note","Task graph from blocked-by edges · integration branch billing/v1"],["ok","frontier: #49 → implementer subagent in worktree wt-49"],["ok","#49 merged → frontier: #50 and #52 in parallel worktrees"],["note","each subagent drives tdd at the pre-agreed seams"],["file","billing/v1 — 6 tickets merged"],["ok","code-review once, over the whole integration branch"]],
+  files:[["billing/v1 (integration branch)","new"],["packages/billing/**","new"]],
+  checks:["Parallelism follows real blocking edges.","Every subagent stays inside its ticket.","Review covers interactions between tickets, not just each diff."]},
+ {s:"code-review",t:"The independent read",lines:[["cmd","/code-review main"],["warn","Standards — Shotgun Surgery: currency rounding repeated across 4 hunks"],["ok","Spec — §3.2 proration implemented; §Out of scope respected"],["note","Worst issue per axis, and no overall winner."]],
+  files:[["review-billing-v1.md","new"]],
+  checks:["Fresh session, fixed point named explicitly.","Every finding cites a rule, a smell plus hunk, or a spec line.","You verify each claim against the files."]},
+ {s:"retro",t:"Close the loop on the environment",lines:[["cmd","/retro"],["ok","1 → check: property test for rollup idempotence in CI"],["ok","2 → CODING_STANDARDS.md: money arithmetic goes through Money, never floats"],["note","The environment improved. The code is untouched by this skill."]],
+  files:[["CODING_STANDARDS.md","new"],[".github/workflows/ci.yml","edit"]],
+  checks:["Standards go to the reviewer, not into AGENTS.md.","A proposed check is code — try it before it blocks merges.","Skip the retro after a genuinely smooth build."]}]}
+];
+const ROUTES=[
+["Unsure which skill fits the situation","ask-matt"],["New feature, requirements still fuzzy","grill-with-docs"],
+["An idea, and no repo in front of you","grill-me"],["An effort too big for one session","wayfinder"],
+["Turn an agreed conversation into a spec","to-spec"],["Break a spec into agent-sized work","to-tickets"],
+["Build one ticket, test-first","implement"],["Build a whole spec with parallel subagents","implement-spec"],
+["Write tests before implementation","tdd"],["Investigate a hard or flaky bug","diagnosing-bugs"],
+["Find the modules worth refactoring","improve-codebase-architecture"],["Sharpen the words the project uses","domain-modeling"],
+["Design one module you already chose","codebase-design"],["Review a branch or pull request","code-review"],
+["Write the pull request body","pr"],["Sort raw issues into pick-up-able work","triage"],
+["Agent output did not land","wait-what"],["The session is too long to continue","handoff"],
+["A decision blocked on someone else’s knowledge","to-questionnaire"],["A human must set up infra, secrets or CI","wizard"],
+["Improve the agent’s environment after a session","retro"],["Learn a topic properly, over sessions","teach"],
+["Author or edit a skill","writing-for-agents"],["Answer a design question with throwaway code","prototype"],
+["Need a cited answer from primary sources","research"],["Set a repo up for the first time","setup-matt-pocock-skills"]
+];
+const SAFETY=[
+"Do not modify the SDLC kit or its mandatory policies.",
+"Do not create duplicate specs, tickets or ADRs.",
+"Install one path per agent — plugin or editable files, never both.",
+"Keep the pilot on a dedicated branch in a non-critical repo.",
+"Do not push branches, merge PRs or publish releases.",
+"Preserve existing repository documentation and reconcile paths.",
+"Follow red → green and provide test evidence for every slice.",
+"Review every AI output by hand before it is trusted."
+];
+const DELIVERABLES=["Installation and compatibility report","List of installed skills","Repository configuration changes","Workflow execution evidence","Skill overlaps and conflicts","Integration recommendations for the wider SDLC"];
+const CHANGELOG=[
+{v:"v1.3",date:"Oct 5, 2026",title:"/implement-spec, /pr, /retro, and GLOSSARY.md",body:"implement-spec builds a whole spec across parallel subagents, pr writes reviewable PR bodies, retro improves the agent’s environment, and CONTEXT.md becomes GLOSSARY.md."},
+{v:"v1.2",date:"Aug 5, 2026",title:"/wait-what, /writing-for-agents, Claude Code plugin",body:"New documentation, the Claude Code managed plugin, the wait-what skill for model verbosity, and writing-for-agents as the shared writing discipline."},
+{v:"v1.1",date:"Jul 8, 2026",title:"/wayfinder, /to-spec, /to-tickets, grilling improvements",body:"decision-mapping becomes wayfinder, to-prd becomes to-spec, to-tickets arrives with tracer-bullet slicing, and the grilling primitive is tightened."},
+{v:"v1.0",date:"Jun 18, 2026",title:"63% token reduction, /ask-matt, domain modeling",body:"Deep-module and interface-design notes move into codebase-design, refactoring moves to code-review, and the router skill ask-matt lands. The red-green loop drops its refactor phase."},
+{v:"—",date:"May 11, 2026",title:"/handoff, /prototype, /review and /writing",body:"handoff passes context between agents; prototype builds throwaway artifacts to settle design decisions."},
+{v:"—",date:"Apr 30, 2026",title:"Ubiquitous language → /grill-with-docs",body:"grill-with-docs, ADRs, improved architecture language, multi-tracker support and new debugging skills."}
+];
+const CC={
+skill:'<span class="c">---</span>\n<span class="k">name</span>: tdd\n<span class="k">description</span>: <span class="s">Test-driven development with a red-green\n  loop. Builds features or fixes bugs one vertical\n  slice at a time.</span>\n<span class="c">---</span>\n\n<span class="p"># TDD</span>\n\nTDD is the red → green loop. This skill is the\nreference that makes that loop produce tests worth\nkeeping: what a good test is, where tests go, what\nmocks are for.\n\n<span class="y">1.</span> Name the seams you intend to test at. <span class="s">Stop.</span>\n<span class="y">2.</span> One failing test at one agreed seam.\n<span class="y">3.</span> Just enough code to pass it. No more.\n<span class="y">4.</span> Repeat. Never a batch of tests first.\n\n<span class="c">Mock system boundaries only. Never your own modules.</span>',
+gloss:'<span class="p"># GLOSSARY.md</span>\n\n<span class="k">delivery</span> — one HTTP attempt from a provider.\n  Retries are new deliveries of the same event.\n\n<span class="k">event</span> — the deduplicated business fact a\n  delivery carries. Identified by provider event id.\n\n<span class="k">intake window</span> — the period in which a late\n  delivery is still accepted for processing.\n\n<span class="k">materialization cascade</span> — the sequence that\n  gives a lesson a spot in the file system.\n\n<span class="c">Before: “a problem when a lesson inside a section\nof a course is made real”.\nAfter:  “a problem with the materialization cascade”.</span>',
+adr:'<span class="p"># ADR-0007 · Idempotent webhook intake</span>\n\n<span class="k">Status</span>   accepted\n<span class="k">Date</span>     2026-12-04\n\n<span class="k">Context</span>\nProviders retry aggressively. Two deliveries of one\nevent must not produce two business operations.\n\n<span class="k">Decision</span>\nDeduplicate on (provider, event_id) with a unique\nindex; treat the index violation as success, not\nfailure. Retries use exponential backoff.\n\n<span class="k">Consequences</span>\n<span class="s">+</span> replay-safe by construction\n<span class="s">+</span> no distributed lock needed\n<span class="y">−</span> ordering is not guaranteed across events\n\n<span class="c">Three gates: hard to reverse, surprising without\ncontext, a real trade-off. All three, or no ADR.</span>',
+review:'<span class="p">## Standards</span>\n<span class="y">!</span> possible Feature Envy — webhook_intake.rb:41\n  reaches into provider config. Move the lookup\n  behind ProviderVerifier.\n<span class="s">✓</span> no documented breaches of CODING_STANDARDS.md\n\n<span class="p">## Spec</span>\n<span class="s">✓</span> #212 l.34 “retries must not duplicate business\n  operations” — satisfied by the unique index.\n<span class="y">!</span> scope creep — replay endpoint added;\n  §Out of scope forbids it.\n\n<span class="c">Worst per axis. No blended verdict: a change can\npass Standards and fail Spec.</span>'
+};
+const RAILS_PROMPT=`I want to introduce a reliable webhook processing system.
+
+Requirements:
+- Receive webhooks through Rails API endpoints.
+- Verify webhook signatures.
+- Guarantee idempotent processing.
+- Support retries with exponential backoff.
+- Track processing status and failures.
+- Prevent duplicate business operations.
+
+Before implementation:
+1. Inspect the existing Rails architecture.
+2. Identify existing services, jobs, models and conventions.
+3. Ask questions about unresolved requirements.
+4. Identify failure scenarios and concurrency concerns.
+5. Identify architectural trade-offs.
+6. Update the domain glossary and ADRs where appropriate.
+
+Write tests in RSpec. Planning only. Do not implement application code.`;
+const PILOT_BRIEF=`# Task: Evaluate and integrate Matt Pocock engineering skills
+
+Repository: the selected application repo, not the SDLC kit itself.
+Reference: https://github.com/mattpocock/skills
+
+## Objectives
+1. Inspect the agent runtime (Claude Code, Cursor, Codex, Copilot, other).
+2. Identify the correct installation approach. Never install both the
+   managed plugin and the editable-file version into the same agent.
+3. Install the skills using the official method for that host.
+4. Run /setup-matt-pocock-skills using existing issue-tracking and
+   documentation conventions.
+5. Inspect the resulting skill files and configuration.
+
+## Compatibility
+Compare against AGENTS.md / CLAUDE.md, existing governance, coding
+standards, TDD requirements, ADRs, planning workflow, review and CI.
+Do not introduce competing sources of truth.
+
+## Pilot workflow (one small, non-critical feature)
+/grill-with-docs -> /to-spec -> /to-tickets -> /implement (TDD) -> /code-review
+
+## Safety
+No changes to shared governance. No duplicate specs, tickets or ADRs.
+No pushes, merges or releases. Dedicated branch. Red-green with test
+evidence. Preserve existing documentation.
+
+## Deliverables
+Installation and compatibility report; installed skill list; repo
+configuration changes; workflow execution evidence; overlaps and
+conflicts; integration recommendations.
+
+Authorization: installation and the isolated pilot only.`;
+(function(){
+"use strict";
+const $=(s,r)=>(r||document).querySelector(s);
+const $$=(s,r)=>Array.prototype.slice.call((r||document).querySelectorAll(s));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const BY={}; SKILLS.forEach(s=>{BY[s.id]=s;});
+const CALLED={}; SKILLS.forEach(s=>s.calls.forEach(c=>{(CALLED[c]=CALLED[c]||[]).push(s.id);}));
+const MAIN=["grill-with-docs","to-spec","to-tickets","implement","code-review","retro"];
+function depsOf(id){const out=[],seen={};seen[id]=1;(function walk(x){(BY[x]?BY[x].calls:[]).forEach(c=>{if(!seen[c]){seen[c]=1;out.push(c);walk(c);}});})(id);return out;}
+function installCmd(ids){const set=[];ids.forEach(id=>{if(!BY[id])return;if(set.indexOf(id)<0)set.push(id);depsOf(id).forEach(d=>{if(set.indexOf(d)<0)set.push(d);});});
+  return "npx skills@latest add mattpocock/skills"+set.map(s=>" --skill="+s).join(" ");}
+const FULL_CMD="npx skills@latest add mattpocock/skills";
+/* ---------- storage ---------- */
+const KEY="mp-skills-fieldguide-v1";
+let store={pins:[],safety:[],view:"grid"};
+try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object")store=Object.assign(store,p);}}catch(e){}
+if(!Array.isArray(store.pins))store.pins=[]; if(!Array.isArray(store.safety))store.safety=[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}};
+/* ---------- toast + copy ---------- */
+const toasts=$("#toasts");
+function toast(msg,undo){
+  const el=document.createElement("div");el.className="toast";
+  el.innerHTML='<span class="ic">'+(undo?"↺":"✓")+'</span><span>'+esc(msg)+'</span>';
+  if(undo){const b=document.createElement("button");b.className="undo";b.textContent="Undo";
+    b.addEventListener("click",()=>{undo();kill();});el.appendChild(b);}
+  toasts.appendChild(el);
+  const t=setTimeout(kill,undo?6000:3200);
+  function kill(){clearTimeout(t);if(!el.parentNode)return;el.classList.add("out");setTimeout(()=>{el.remove();},300);}
+  while(toasts.children.length>3)toasts.firstChild.remove();
+}
+function copyText(text,btn){
+  const done=()=>{if(btn){btn.classList.add("done");const old=btn.textContent;if(btn.classList.contains("copy"))btn.textContent="✓";
+      setTimeout(()=>{btn.classList.remove("done");if(btn.classList.contains("copy"))btn.textContent=old;},1400);}
+    toast("Copied to clipboard");};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done).catch(()=>fallback());}
+  else fallback();
+  function fallback(){try{const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();done();}catch(e){toast("Copy failed — select the text manually");}}
+}
+/* ---------- nav ---------- */
+const navLinks=$$("#navLinks a"),progress=$("#progress"),burger=$("#burger"),menu=$("#mobileMenu");
+function onScroll(){
+  const h=document.documentElement.scrollHeight-window.innerHeight;
+  progress.style.width=(h>0?(window.scrollY/h)*100:0)+"%";
+}
+window.addEventListener("scroll",onScroll,{passive:true});onScroll();
+burger.addEventListener("click",()=>{const o=menu.classList.toggle("open");burger.setAttribute("aria-expanded",String(o));});
+$$("#mobileMenu a").forEach(a=>a.addEventListener("click",()=>{menu.classList.remove("open");burger.setAttribute("aria-expanded","false");}));
+const secIds=["why","flow","catalogue","graph","install","playbook","changelog"];
+const spy=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){
+  navLinks.forEach(a=>a.classList.toggle("active",a.getAttribute("href")==="#"+en.target.id));}});},
+  {rootMargin:"-45% 0px -50% 0px",threshold:0});
+secIds.forEach(id=>{const el=document.getElementById(id);if(el)spy.observe(el);});
+const revealer=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){en.target.classList.add("in");revealer.unobserve(en.target);}});},{threshold:.12});
+$$(".reveal").forEach(el=>revealer.observe(el));
+/* ---------- hero ---------- */
+const ccBody=$("#ccBody");
+function setCC(k){ccBody.innerHTML=CC[k];$$("#ccTabs .cc-tab").forEach(b=>b.classList.toggle("on",b.dataset.cc===k));}
+$$("#ccTabs .cc-tab").forEach(b=>b.addEventListener("click",()=>setCC(b.dataset.cc)));
+setCC("skill");
+const strip=$("#chainStrip");
+MAIN.forEach((id,i)=>{if(i){const a=document.createElement("span");a.className="arw";a.textContent="→";strip.appendChild(a);}
+  const b=document.createElement("button");b.dataset.skill=id;b.textContent="/"+id;strip.appendChild(b);});
+$("#heroCopy").addEventListener("click",function(){copyText(FULL_CMD,null);});
+$("#navInstall").addEventListener("click",function(){copyText(FULL_CMD,null);});
+const GLOSS={before:"“There’s a problem when a lesson inside a section of a course is made ‘real’ (i.e. given a spot in the file system).”",
+  after:"“There’s a problem with the materialization cascade.”"};
+const glossBody=$("#glossBody");
+function setGloss(k){glossBody.textContent=GLOSS[k];glossBody.style.color=k==="after"?"var(--green)":"var(--muted)";
+  $$("#glossToggle button").forEach(b=>b.classList.toggle("on",b.dataset.gloss===k));}
+$$("#glossToggle button").forEach(b=>b.addEventListener("click",()=>setGloss(b.dataset.gloss)));
+setGloss("after");
+/* ---------- flow simulator ---------- */
+const termBody=$("#termBody"),fileList=$("#fileList"),checkList=$("#checkList"),rail=$("#rail"),flowBar=$("#flowBar");
+const sim={sc:0,stage:0,line:0,playing:false,timer:null,speed:1.5,files:{}};
+const scenarioSel=$("#scenarioSel");
+SCENARIOS.forEach((s,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=s.label;scenarioSel.appendChild(o);});
+const cur=()=>SCENARIOS[sim.sc];
+const totalLines=()=>cur().stages.reduce((a,s)=>a+s.lines.length,0);
+const doneLines=()=>{let n=0;for(let i=0;i<sim.stage;i++)n+=cur().stages[i].lines.length;return n+sim.line;};
+function railRender(){
+  $$(".stage",rail).forEach(n=>n.remove());
+  cur().stages.forEach((st,i)=>{
+    const b=document.createElement("button");b.className="stage";b.dataset.stage=String(i);
+    b.innerHTML='<span class="idx">'+(i+1)+'</span><span><span class="tt">/'+esc(st.s)+'</span><br><span class="ds">'+esc(st.t)+'</span></span>';
+    b.addEventListener("click",()=>{pause();rebuild(i,0);});
+    rail.appendChild(b);
+  });
+  railState();
+}
+function railState(){
+  $$(".stage",rail).forEach((b,i)=>{b.classList.toggle("on",i===sim.stage);b.classList.toggle("done",i<sim.stage);});
+  flowBar.style.width=Math.min(100,(doneLines()/totalLines())*100)+"%";
+}
+function addFiles(st){
+  st.files.forEach(f=>{
+    const path=f[0],kind=f[1];
+    if(sim.files[path]){sim.files[path].querySelector(".bdg").className="bdg edit";sim.files[path].querySelector(".bdg").textContent="updated";return;}
+    const li=document.createElement("li");
+    li.innerHTML='<span class="bdg '+kind+'">'+(kind==="new"?"new":"updated")+'</span><span>'+esc(path)+'</span>';
+    fileList.appendChild(li);sim.files[path]=li;
+  });
+}
+function addLine(st,i,animate){
+  const L=st.lines[i];if(!L)return;
+  const old=termBody.querySelector(".cursor");if(old)old.remove();
+  const div=document.createElement("div");div.className="ln "+L[0];
+  if(!animate)div.style.animation="none";
+  const pre={cmd:"$",note:"·",ok:"✓",warn:"!",q:"?",file:"+"}[L[0]]||"·";
+  div.innerHTML='<span class="pre">'+pre+'</span><span class="tx">'+esc(L[1])+'</span>';
+  termBody.appendChild(div);
+  if(animate){const c=document.createElement("span");c.className="cursor";div.querySelector(".tx").appendChild(c);}
+  termBody.scrollTop=termBody.scrollHeight;
+}
+function setHeader(){
+  const st=cur().stages[sim.stage];
+  $("#stageTitle").textContent=(sim.stage+1)+"/"+cur().stages.length+" · "+st.t;
+  const b=$("#stageSkill");b.textContent="/"+st.s;b.dataset.skill=st.s;
+  checkList.innerHTML=st.checks.map(c=>"<li>"+esc(c)+"</li>").join("");
+}
+function clearTimer(){if(sim.timer){clearTimeout(sim.timer);sim.timer=null;}}
+function pause(){sim.playing=false;clearTimer();$("#playBtn").textContent="▶ Play";}
+function rebuild(stageIdx,lineCount){
+  clearTimer();termBody.innerHTML="";fileList.innerHTML="";sim.files={};
+  const stages=cur().stages;
+  for(let i=0;i<stageIdx;i++){stages[i].files&&addFiles(stages[i]);for(let j=0;j<stages[i].lines.length;j++)addLine(stages[i],j,false);}
+  sim.stage=Math.min(stageIdx,stages.length-1);sim.line=0;
+  setHeader();addFiles(stages[sim.stage]);
+  for(let j=0;j<lineCount;j++){addLine(stages[sim.stage],j,false);sim.line++;}
+  railState();
+}
+function tick(){
+  const stages=cur().stages,st=stages[sim.stage];
+  if(sim.line<st.lines.length){
+    addLine(st,sim.line,true);sim.line++;railState();
+    const kind=st.lines[sim.line-1][0];
+    const base=kind==="q"?1050:kind==="cmd"?700:kind==="warn"?900:620;
+    sim.timer=setTimeout(tick,base/sim.speed);
+  }else if(sim.stage<stages.length-1){
+    sim.timer=setTimeout(()=>{sim.stage++;sim.line=0;setHeader();addFiles(stages[sim.stage]);railState();tick();},900/sim.speed);
+  }else{
+    pause();flowBar.style.width="100%";
+    const d=document.createElement("div");d.className="ln ok";d.innerHTML='<span class="pre">✓</span><span class="tx">chain complete — one ticket shipped, reviewed and learned from.</span>';
+    termBody.appendChild(d);termBody.scrollTop=termBody.scrollHeight;
+    $("#playBtn").textContent="↻ Replay";
+  }
+}
+function play(){if(sim.playing)return;
+  if(sim.stage===cur().stages.length-1&&sim.line>=cur().stages[sim.stage].lines.length){rebuild(0,0);}
+  sim.playing=true;$("#playBtn").textContent="⏸ Pause";tick();}
+$("#playBtn").addEventListener("click",()=>{sim.playing?pause():play();});
+$("#stepBtn").addEventListener("click",()=>{
+  pause();const stages=cur().stages,st=stages[sim.stage];
+  if(sim.line<st.lines.length){addLine(st,sim.line,true);sim.line++;railState();}
+  else if(sim.stage<stages.length-1){sim.stage++;sim.line=0;setHeader();addFiles(stages[sim.stage]);addLine(stages[sim.stage],0,true);sim.line=1;railState();}
+  else toast("Chain complete — press Reset to run it again");
+});
+$("#resetBtn").addEventListener("click",()=>{pause();rebuild(0,0);$("#playBtn").textContent="▶ Play";});
+$("#speedRange").addEventListener("input",e=>{sim.speed=parseFloat(e.target.value);$("#speedVal").textContent=parseFloat(sim.speed.toFixed(2))+"×";});
+scenarioSel.addEventListener("change",e=>{sim.sc=parseInt(e.target.value,10);pause();railRender();rebuild(0,0);toast("Scenario: "+cur().label);});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&sim.playing)pause();});
+railRender();rebuild(0,0);
+/* ---------- catalogue ---------- */
+const F={q:"",cat:"all",mode:"all",sort:"flow",view:store.view||"grid",preset:null};
+const PRESETS={main:{cat:"flow"},daily:{daily:true},ref:{cat:"ref"},
+  plan:{ids:["setup-matt-pocock-skills","ask-matt","grill-with-docs","grill-me","wayfinder","to-spec","to-tickets","prototype","research","to-questionnaire"]},
+  stack:{pinned:true}};
+const grid=$("#skGrid"),emptyBox=$("#empty"),countEl=$("#count");
+const catChips=$("#catChips");
+function chip(label,val,color){const b=document.createElement("button");b.className="chip"+(F.cat===val?" on":"");b.dataset.cat=val;
+  b.innerHTML=(color?'<span class="dotc" style="background:'+color+'"></span>':"")+esc(label);return b;}
+catChips.appendChild(chip("All groups","all"));
+Object.keys(GROUPS).forEach(k=>catChips.appendChild(chip(GROUPS[k].name,k,GROUPS[k].color)));
+catChips.addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;F.cat=b.dataset.cat;F.preset=null;render();});
+function matches(s){
+  if(F.cat!=="all"&&s.g!==F.cat)return false;
+  if(F.mode!=="all"&&s.mode!==F.mode)return false;
+  const p=F.preset?PRESETS[F.preset]:null;
+  if(p){if(p.daily&&!s.daily)return false;if(p.ids&&p.ids.indexOf(s.id)<0)return false;if(p.pinned&&store.pins.indexOf(s.id)<0)return false;}
+  if(F.q){const hay=(s.id+" "+s.tag+" "+s.does+" "+s.when+" "+s.artifacts.join(" ")+" "+GROUPS[s.g].name).toLowerCase();
+    if(F.q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.indexOf(w)>=0)===false)return false;}
+  return true;
+}
+function list(){
+  let out=SKILLS.filter(matches);
+  if(F.sort==="az")out=out.slice().sort((a,b)=>a.id.localeCompare(b.id));
+  else if(F.sort==="group")out=out.slice().sort((a,b)=>(a.g===b.g?0:Object.keys(GROUPS).indexOf(a.g)-Object.keys(GROUPS).indexOf(b.g)));
+  else if(F.sort==="calls")out=out.slice().sort((a,b)=>(CALLED[b.id]||[]).length-(CALLED[a.id]||[]).length||a.id.localeCompare(b.id));
+  return out;
+}
+let visible=[];
+function render(){
+  visible=list();
+  $$("#catChips .chip").forEach(b=>b.classList.toggle("on",b.dataset.cat===F.cat));
+  $$("#modeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.mode===F.mode));
+  $$("#viewSeg button").forEach(b=>b.classList.toggle("on",b.dataset.view===F.view));
+  $$("[data-viewpreset]").forEach(b=>b.classList.toggle("on",b.dataset.viewpreset===F.preset));
+  grid.classList.toggle("list",F.view==="list");
+  grid.innerHTML=visible.map(s=>{
+    const c=GROUPS[s.g].color,pinned=store.pins.indexOf(s.id)>=0;
+    const callers=(CALLED[s.id]||[]).length;
+    return '<article class="card sk" data-skill="'+s.id+'" style="--accent:'+c+'" tabindex="0" role="button" aria-label="Open /'+s.id+'">'+
+      '<div class="sk-top"><span class="dotc" style="background:'+c+'"></span><h3>/'+esc(s.id)+'</h3><span class="mode '+s.mode+'">'+s.mode+'</span></div>'+
+      '<p class="blurb">'+esc(s.tag)+'</p>'+
+      '<div class="sk-foot"><span class="tag">'+esc(GROUPS[s.g].name)+(callers?' · called by '+callers:'')+(s.calls.length?' · calls '+s.calls.length:'')+'</span>'+
+      '<button class="pin'+(pinned?" on":"")+'" data-pin="'+s.id+'" title="Pin to your stack" aria-label="Pin /'+s.id+'">★</button></div></article>';
+  }).join("");
+  emptyBox.style.display=visible.length?"none":"block";
+  grid.style.display=visible.length?"":"none";
+  countEl.textContent=visible.length+" of "+SKILLS.length+" skills";
+  $("#stackCount").textContent=String(store.pins.length);
+}
+$("#q").addEventListener("input",e=>{F.q=e.target.value;render();});
+$("#modeSeg").addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b)return;F.mode=b.dataset.mode;render();});
+$("#viewSeg").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;F.view=b.dataset.view;store.view=F.view;save();render();});
+$("#sortSel").addEventListener("change",e=>{F.sort=e.target.value;render();});
+$$("[data-viewpreset]").forEach(b=>b.addEventListener("click",()=>{
+  const k=b.dataset.viewpreset;
+  if(k==="stack"&&store.pins.length===0){toast("Pin a skill first — the ★ on any card");return;}
+  const on=F.preset!==k;F.preset=on?k:null;F.cat=on?((PRESETS[k]&&PRESETS[k].cat)||"all"):"all";F.q="";$("#q").value="";render();}));
+$("#clearFilters").addEventListener("click",()=>{F.q="";F.cat="all";F.mode="all";F.preset=null;$("#q").value="";render();});
+grid.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const c=e.target.closest("[data-skill]");if(c){e.preventDefault();openSkill(c.dataset.skill);}});
+function togglePin(id){
+  const i=store.pins.indexOf(id);
+  if(i>=0){store.pins.splice(i,1);save();render();syncDrawerPin();
+    toast("/"+id+" removed from your stack",()=>{if(store.pins.indexOf(id)<0){store.pins.splice(Math.min(i,store.pins.length),0,id);save();render();syncDrawerPin();}});}
+  else{store.pins.push(id);save();render();syncDrawerPin();toast("/"+id+" added to your stack");}
+}
+function stackIds(){return store.pins.length?store.pins.slice():visible.map(s=>s.id);}
+$("#exportBtn").addEventListener("click",()=>{
+  const ids=stackIds();if(!ids.length){toast("Nothing to export — clear your filters");return;}
+  copyText(installCmd(ids),null);
+  toast((store.pins.length?"Stack":"Filtered set")+" install command copied ("+ids.length+" skills + deps)");
+});
+$("#dlBtn").addEventListener("click",()=>{
+  const ids=stackIds();if(!ids.length){toast("Nothing to download");return;}
+  const lines=["# My Matt Pocock skill stack","", "## Install","","
