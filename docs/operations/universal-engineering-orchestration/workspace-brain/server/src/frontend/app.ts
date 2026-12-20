@@ -2390,25 +2390,32 @@
     contentEl.innerHTML = '';
     const wrap = document.createElement('div');
     wrap.className = 'content-inner';
-    const box = document.createElement('div');
-    box.className = 'code-wrap';
-    box.innerHTML = `<div class="code-head"><span class="code-lang">HTML Preview · ${escapeHtml(p)}</span><div class="code-tools"><button type="button" id="htmlSrcToggle">Source</button></div></div>`;
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'html-src-toggle';
+    toggle.textContent = 'Source';
+    toggle.setAttribute('aria-label', 'Toggle HTML source view');
+
     const iframe = document.createElement('iframe');
     iframe.className = 'preview-frame';
     iframe.setAttribute('sandbox', 'allow-scripts');
     iframe.srcdoc = text;
+
     const pre = document.createElement('pre');
     pre.hidden = true;
     pre.innerHTML = `<code>${escapeHtml(text)}</code>`;
-    box.appendChild(iframe);
-    box.appendChild(pre);
-    wrap.appendChild(box);
-    contentEl.appendChild(wrap);
-    $('#htmlSrcToggle', box).addEventListener('click', (e) => {
+
+    toggle.addEventListener('click', () => {
       pre.hidden = !pre.hidden;
       iframe.hidden = !pre.hidden;
-      e.target.textContent = pre.hidden ? 'Source' : 'Preview';
+      toggle.textContent = pre.hidden ? 'Source' : 'Preview';
     });
+
+    wrap.appendChild(iframe);
+    wrap.appendChild(pre);
+    wrap.appendChild(toggle);
+    contentEl.appendChild(wrap);
   }
 
   function renderCSV(text, delim) {

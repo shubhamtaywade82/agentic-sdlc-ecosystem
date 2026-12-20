@@ -1496,11 +1496,31 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
 /* Image & HTML Previews */
 .preview-frame {
   width: 100%;
-  height: 520px;
-  border: 1px solid var(--line);
+  height: 80vh;
+  min-height: 560px;
+  border: none;
   border-radius: var(--radius);
   background: #fff;
+  display: block;
 }
+.html-src-toggle {
+  position: sticky;
+  bottom: 12px;
+  margin-left: auto;
+  margin-top: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  z-index: 2;
+  float: right;
+}
+.html-src-toggle:hover { background: var(--accent-bg); color: var(--accent-2); }
 .img-stage {
   border: 1px solid var(--line);
   border-radius: var(--radius);
