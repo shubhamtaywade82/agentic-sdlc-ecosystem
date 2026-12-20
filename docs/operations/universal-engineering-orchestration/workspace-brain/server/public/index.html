@@ -441,15 +441,15 @@ html[data-theme="light"] .seg-group button.active { color: #ffffff; }
 .sb-toolbar {
   padding: 6px 8px;
   border-bottom: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   flex-shrink: 0;
 }
+#inspPaneLive .sb-toolbar {
+  grid-template-columns: minmax(0, 1fr);
+}
 .sb-toolbar button {
-  flex: 1 1 auto;
-  min-width: 44px;
   height: 26px;
   padding: 0 6px;
   border-radius: 4px;
@@ -462,6 +462,8 @@ html[data-theme="light"] .seg-group button.active { color: #ffffff; }
   justify-content: center;
   gap: 4px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: background-color 150ms ease, color 150ms ease;
 }
 .sb-toolbar button:hover { background: var(--panel); color: var(--ink); }
@@ -1566,17 +1568,21 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
   .splitter { display: none; }
   .sidebar {
     position: fixed;
-    top: var(--topbar-h);
+    top: 0;
     left: 0;
     bottom: 0;
     width: min(300px, 86vw);
-    z-index: 55;
+    z-index: 60;
     border-right: 1px solid var(--line);
     transform: translateX(-100%);
     transition: transform 180ms ease;
     visibility: visible;
   }
   .sidebar.open { transform: translateX(0); }
+  .workspace.show-mobile-insp .inspector {
+    top: 0;
+    z-index: 60;
+  }
   .mobile-toggle { display: inline-flex; }
   .wb-link span.wb-text, .pill-btn span.pill-text, .cmd-trigger .kbd, .cmd-trigger .cmd-hint { display: none; }
   .cmd-trigger { min-width: 32px; width: 32px; flex: 0 0 32px; justify-content: center; padding: 0; }
@@ -1585,13 +1591,25 @@ html[data-theme="light"] .btn-primary { color: #ffffff; }
   .content { padding: 16px 14px 48px; }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 560px) {
   .kpi-grid { grid-template-columns: 1fr; }
-  .topbar { padding: 0 8px; gap: 5px; overflow: hidden; }
+  .topbar {
+    height: auto;
+    min-height: 46px;
+    padding: 6px 8px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .topbar-spacer { display: none; }
+  .topbar-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
   .brand-btn span { display: none; }
   .live-pill { padding: 4px 8px; font-size: 11px; }
-  .seg-group button { padding: 4px 6px; font-size: 11px; }
-  .wb-link { padding: 0 8px; }
+  .seg-group button { padding: 4px 7px; font-size: 11px; }
+  .wb-link { padding: 0 8px; margin-left: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

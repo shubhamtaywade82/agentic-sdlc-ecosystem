@@ -1,7 +1,7 @@
 # Work Package WP-WB-LIVE-01
 
 - Target roadmap gate: Unbound pilot / web-console usability enhancement (does not claim D0–D8 stage completion or WB-01–WB-16 init-capability completion)
-- Revised source SHA: `be1642e958d96f7afa7931dd1d7c30039c949912` (`pilot/mattpocock-skills-eval`)
+- Revised source SHA: `f63cb1f70f78dd97794185a0790aad62472680af` (`pilot/mattpocock-skills-eval`) + working-tree polish in `public/index.html`
 - Architecture documents and sections consulted:
   - `docs/architecture/universal-engineering-orchestration/README.md` (§2 Critical status boundary, §6 Operating contract, §9 Required work package, §13 Definition of done)
   - `docs/specs/workspace-brain/SPECIFICATION.md`
@@ -23,6 +23,7 @@ Upgrade the Workspace Brain live web console (`docs/operations/universal-enginee
 - Paths:
   - `docs/operations/universal-engineering-orchestration/workspace-brain/server/server.js`
   - `docs/operations/universal-engineering-orchestration/workspace-brain/server/public/index.html`
+  - `docs/operations/universal-engineering-orchestration/workspace-brain/server/test-api.js`
   - `docs/operations/universal-engineering-orchestration/workspace-brain/server/test-ui.js`
   - `docs/operations/universal-engineering-orchestration/workspace-brain/server/package.json`
   - `docs/operations/universal-engineering-orchestration/work-packages/WP-WB-LIVE-01.md`
@@ -50,11 +51,14 @@ Upgrade the Workspace Brain live web console (`docs/operations/universal-enginee
 
 ## Gate decision & status
 
-- Actual changes: pending implementation
-- Positive verification: pending
-- Negative and degraded verification: pending
-- Existing-work preservation evidence: pending
-- Recovery and rollback evidence: pending
-- Checks not run: WB-01–WB-16 (out of scope, not implemented)
-- Unsupported scope: repository write/init/merge CLI, CI workflow emission
-- Gate recommendation: pending verification
+- Actual changes:
+  - `server.js`: added `createWorkspaceServer()` factory, in-memory indexed file registry, recursive `fs.watch` + `.git` watcher, SSE `/api/events`, `/api/files`, `/api/overview`, `/api/git/status`, `/api/git/diff`, `sort=recent` on `/api/list`, enhanced `/api/search` (line numbers, match counts, regex/case/extension filters), line/word counts in `/api/meta`, JSON `404` on unknown `/api/*` routes, and symlink escape protection.
+  - `public/index.html`: rebuilt UI into a 3-pane live console (Explorer/Search/Git left sidebar with deep tree filter, Name/Recent sort, Pin/Unpin, Locate, Dotfiles, Copy Path, and keyboard arrow nav; Mission Control overview; multi-tab bar; Rendered/Raw/Diff modes; interactive JSON tree; line-numbered code; Mermaid zoom/source toggle; GitHub-style alert callouts; `Ctrl+K` command palette; Outline/Live/Info right inspector; dark/light theme; resizable splitters; non-clipping responsive mobile layout & drawer; zero-CDN-block Markdown fallback).
+  - `test-api.js`, `test-ui.js`, `package.json`: automated Node API/SSE tests and Playwright E2E/live-sync/recovery tests.
+- Positive verification: `npm test` (`node --test test-api.js && node test-ui.js`) and `TEST_BASE_URL=http://localhost:3000 node test-ui.js` recorded in `acceptance/runs/2026-12-20-workspace-brain-live-upgrade.md`.
+- Negative and degraded verification: path traversal (`403`), `.git/HEAD` access (`403`), invalid regex (`400`), missing doc (`404`), unknown API endpoint (`404` JSON), dir-as-doc (`400`), non-git sandbox status (`available: false`), paused auto-reload stale banner, deleted open-file recovery notice.
+- Existing-work preservation evidence: canonical architecture (`docs/architecture/...`), specs (`docs/specs/...`), and static workbench (`workspace-brain/index.html`) untouched; `#/<path>` and `/static/index.html` routes preserved.
+- Recovery and rollback evidence: deleting open file preserves cached content with recovery action; pausing auto-sync preserves scroll and queues manual reload; SSE reconnects with exponential backoff; revert bounded to `workspace-brain/server/` files.
+- Checks not run: `WB-01`–`WB-16` (Workspace Brain CLI init/merge/CI-gate generator not implemented).
+- Unsupported scope: repository write/init/merge CLI, CI workflow emission, D0–D8 platform execution.
+- Gate recommendation: Accept web-console live-upgrade pilot (`WP-WB-LIVE-01`) with explicit unsupported-scope boundary (`WB-01`–`WB-16` remain unrun).
