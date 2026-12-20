@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic SDLC Ecosystem - Visualizations</title>
+<meta name="color-scheme" content="dark light">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{--font-ui:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;--font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+html[data-theme="dark"]{color-scheme:dark;--bg:#090d16;--bg-elev:#0f1523;--panel:#131b2e;--panel-2:#192238;--line:#232f48;--line-strong:#334366;--ink:#e6edf7;--ink-2:#cbd5e1;--muted:#94a3b8;--faint:#64748b;--accent:#38bdf8;--accent-2:#7dd3fc;--accent-bg:rgba(56,189,248,.12);--hover:rgba(148,163,184,.08);--shadow:0 14px 36px rgba(2,6,23,.6)}
+html[data-theme="light"]{color-scheme:light;--bg:#f8fafc;--bg-elev:#ffffff;--panel:#f1f5f9;--panel-2:#e2e8f0;--line:#cbd5e1;--line-strong:#94a3b8;--ink:#0f172a;--ink-2:#1e293b;--muted:#475569;--faint:#64748b;--accent:#0284c7;--accent-2:#0369a1;--accent-bg:rgba(2,132,199,.1);--hover:rgba(15,23,42,.05);--shadow:0 12px 30px rgba(15,23,42,.15)}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font-ui);background:var(--bg);color:var(--ink);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}button{font-family:inherit;cursor:pointer;background:none;border:none;color:inherit}
+.shell{display:flex;flex-direction:column;height:100vh}
+.topbar{height:52px;flex-shrink:0;padding:0 20px;border-bottom:1px solid var(--line);background:var(--bg-elev);display:flex;align-items:center;gap:16px}
+.brand{font-size:14px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.brand .dot{width:8px;height:8px;border-radius:999px;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.brand-sub{color:var(--muted);font-weight:500}
+.tabbar{display:flex;gap:4px;padding:0 16px;height:40px;align-items:center;border-bottom:1px solid var(--line);background:var(--bg-elev);flex-shrink:0;overflow-x:auto}
+.tabbar button{padding:6px 14px;border-radius:6px;font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap;border:1px solid transparent;transition:color 120ms ease,background 120ms ease}
+.tabbar button:hover{color:var(--ink);background:var(--hover)}.tabbar button.active{color:var(--accent-2);background:var(--accent-bg);border-color:var(--accent)}
+.topbar-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.icon-btn{width:32px;height:32px;border-radius:6px;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.icon-btn:hover{color:var(--ink);border-color:var(--line-strong);background:var(--hover)}
+.stage{flex:1;min-height:0;position:relative;background:var(--bg)}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.tab-panel{display:none;height:100%}.tab-panel.active{display:block}
+.landing{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:40px;overflow:auto}
+.landing-card{max-width:960px;width:100%}
+.landing h1{font-size:2rem;font-weight:700;letter-spacing:-.02em;margin-bottom:8px}
+.landing p{color:var(--muted);font-size:14px;line-height:1.6;max-width:720px;margin-bottom:24px}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.lcard{padding:18px 20px;border-radius:12px;border:1px solid var(--line);background:var(--bg-elev);text-align:left;display:flex;flex-direction:column;gap:8px;transition:border-color 150ms ease,background 150ms ease,transform 150ms ease}
+.lcard:hover{border-color:var(--accent);background:var(--panel);transform:translateY(-2px);text-decoration:none}
+.lcard .lc-title{font-size:14px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:8px}
+.lcard .lc-dot{width:10px;height:10px;border-radius:999px;flex-shrink:0}
+.lcard .lc-desc{font-size:12px;color:var(--muted);line-height:1.55}
+.lcard .lc-meta{font-size:10.5px;color:var(--faint);margin-top:auto}
+kbd{font-family:var(--font-mono);font-size:10.5px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);background:var(--panel);color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand"><span class="dot"></span>Agentic SDLC Ecosystem<span class="brand-sub">· Visualizations</span></div>
+  <div class="topbar-actions">
+    <button class="icon-btn" id="themeToggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+</div>
+<nav class="tabbar" aria-label="Visualization tabs">
+  <button class="active" type="button" data-tab="home">Home</button>
+  <button type="button" data-tab="control-plane">Engineering Control Plane</button>
+  <button type="button" data-tab="workbench">LOOM Workbench</button>
+  <button type="button" data-tab="skills">Matt Pocock Skills Audit</button>
+</nav>
+<main class="stage">
+  <div class="tab-panel active" id="panel-home">
+    <div class="landing">
+      <div class="landing-card">
+        <h1>Visualizations</h1>
+        <p>Three self-contained engineering views over the Agentic SDLC ecosystem. Pick a tab above or a card below to open one. Each view runs entirely in the browser - no server required.</p>
+        <div class="card-grid">
+          <a class="lcard" href="#" data-open="control-plane">
+            <span class="lc-title"><span class="lc-dot" style="background:#38bdf8"></span>Engineering Control Plane</span>
+            <span class="lc-desc">Agentic SDLC control plane for Claude Code CLI - planes, lifecycle, control, evidence, policy, agents, context, modes, metrics, delivery.</span>
+            <span class="lc-meta">agentic-sdlc.html - 4,770 lines</span>
+          </a>
+          <a class="lcard" href="#" data-open="workbench">
+            <span class="lc-title"><span class="lc-dot" style="background:#8B7CFF"></span>LOOM Workbench</span>
+            <span class="lc-desc">Universal Engineering Environment - console, work, capabilities, planes, assurance. Multi-view SPA with band-nodes and replay harness.</span>
+            <span class="lc-meta">agentic-sdlc-ecosystem-workbench.html - 3,999 lines</span>
+          </a>
+          <a class="lcard" href="#" data-open="skills">
+            <span class="lc-title"><span class="lc-dot" style="background:#22c55e"></span>Matt Pocock Skills Audit</span>
+            <span class="lc-desc">Deep technical audit &amp; integration playbook for mattpocock/skills - corrections, architecture, catalogue, bundle, install, pilot, evidence.</span>
+            <span class="lc-meta">mattpocock-skills.html - 1,545 lines</span>
+          </a>
+        </div>
+        <p style="margin-top:28px; font-size:12px; color:var(--faint);">
+          Tip: press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> to switch tabs. Open full-screen:
+          <a href="agentic-sdlc.html" target="_blank" rel="noopener">Control Plane</a> |
+          <a href="agentic-sdlc-ecosystem-workbench.html" target="_blank" rel="noopener">LOOM</a> |
+          <a href="mattpocock-skills.html" target="_blank" rel="noopener">Skills Audit</a>
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="tab-panel" id="panel-control-plane">
+    <iframe src="agentic-sdlc.html" title="Engineering Control Plane" loading="lazy"></iframe>
+  </div>
+  <div class="tab-panel" id="panel-workbench">
+    <iframe src="agentic-sdlc-ecosystem-workbench.html" title="LOOM Workbench" loading="lazy"></iframe>
+  </div>
+  <div class="tab-panel" id="panel-skills">
+    <iframe src="mattpocock-skills.html" title="Matt Pocock Skills Audit" loading="lazy"></iframe>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const root = document.documentElement;
+  const themeToggle = document.getElementById('themeToggle');
+  const tabs = document.querySelectorAll('.tabbar button[data-tab]');
+  const panels = document.querySelectorAll('.tab-panel');
+  const landing = document.getElementById('panel-home');
+  function activate(tab) {
+    tabs.forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    panels.forEach((p) => p.classList.toggle('active', p.id === 'panel-' + tab));
+    if (tab === 'home') landing.classList.add('active'); else landing.classList.remove('active');
+  }
+  tabs.forEach((b) => b.addEventListener('click', () => activate(b.dataset.tab)));
+  document.querySelectorAll('[data-open]').forEach((a) => {
+    a.addEventListener('click', (e) => { e.preventDefault(); activate(a.dataset.open); });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.key === '1') activate('home');
+    else if (e.key === '2') activate('control-plane');
+    else if (e.key === '3') activate('workbench');
+    else if (e.key === '4') activate('skills');
+  });
+  themeToggle.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('webpages-theme', next);
+  });
+  const saved = localStorage.getItem('webpages-theme');
+  if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved);
+})();
+</script>
+</body>
+</html>
