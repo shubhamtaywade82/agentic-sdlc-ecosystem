@@ -92,9 +92,9 @@ test('repo root API: health, list, files, overview, search, git, and security', 
   try {
     const healthRes = await fetch(`${app.baseUrl}/api/health`);
     assert.equal(healthRes.status, 200);
-    const health = (await healthRes.json()) as { ok: boolean; root: string; indexedFiles: number };
+    const health = (await healthRes.json()) as { ok: boolean; rootName: string; indexedFiles: number };
     assert.equal(health.ok, true);
-    assert.equal(health.root, REPO_ROOT);
+    assert.equal(health.rootName, path.basename(REPO_ROOT));
     assert.equal(typeof health.indexedFiles, 'number');
     assert.ok(health.indexedFiles > 50);
 
@@ -297,6 +297,52 @@ test('sandbox live updates: SSE emits create, modify, delete events and degraded
     if (sse) sse.close();
     await app.close();
     await new Promise((r) => setTimeout(r, 80));
+    fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 60 });
+  }
+});
+
+test('secrets and unsafe regex: dotenv/agent-state blocked, raw is sandboxed, long lines skipped', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-secrets-'));
+  fs.writeFileSync(path.join(tmpDir, '.env'), 'TOKEN=abc\n');
+  fs.mkdirSync(path.join(tmpDir, '.omc'));
+  fs.writeFileSync(path.join(tmpDir, '.omc', 'notes.md'), 'private\n');
+  fs.writeFileSync(path.join(tmpDir, 'page.html'), '<script>1</script>\n');
+  fs.writeFileSync(path.join(tmpDir, 'long.txt'), 'a'.repeat(5000) + '!\n');
+  fs.writeFileSync(path.join(tmpDir, 'words.txt'), 'aaaa\nbbb\n');
+  fs.symlinkSync('.env', path.join(tmpDir, 'leak.txt'));
+  fs.symlinkSync('.omc', path.join(tmpDir, 'leakdir'));
+  const app = await startTestServer(tmpDir);
+  try {
+    for (const p of ['.env', '.omc/notes.md']) {
+      for (const endpoint of ['docs', 'raw', 'meta']) {
+        const res = await fetch(`${app.baseUrl}/api/${endpoint}?path=${encodeURIComponent(p)}`);
+        assert.equal(res.status, 403, `${endpoint} must refuse ${p}`);
+      }
+    }
+
+    const files = (await (await fetch(`${app.baseUrl}/api/files?hidden=1`)).json()) as { files: Array<{ path: string }> };
+    assert.ok(!files.files.some((f) => f.path === '.env' || f.path.startsWith('.omc/')));
+
+    for (const p of ['leak.txt', 'leakdir/notes.md']) {
+      const res = await fetch(`${app.baseUrl}/api/raw?path=${encodeURIComponent(p)}`);
+      assert.equal(res.status, 403, `symlink to a secret must be refused: ${p}`);
+    }
+
+    const raw = await fetch(`${app.baseUrl}/api/raw?path=page.html`);
+    assert.equal(raw.status, 200);
+    assert.equal(raw.headers.get('content-security-policy'), 'sandbox');
+
+    const started = Date.now();
+    const search = await fetch(`${app.baseUrl}/api/search?q=${encodeURIComponent('(a+)+$')}&regex=1`);
+    assert.equal(search.status, 200);
+    assert.ok(Date.now() - started < 3000, 'regex search must skip very long lines');
+
+    const emptyMatch = await fetch(`${app.baseUrl}/api/search?q=${encodeURIComponent('a*')}&regex=1&ext=txt`, {
+      signal: AbortSignal.timeout(5000)
+    });
+    assert.equal(emptyMatch.status, 200, 'a regex that matches the empty string must terminate');
+  } finally {
+    await app.close();
     fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 60 });
   }
 });

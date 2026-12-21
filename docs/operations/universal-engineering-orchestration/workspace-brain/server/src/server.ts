@@ -122,8 +122,22 @@ const EXCLUDED = new Set([
   '.cache',
   'coverage',
   '.turbo',
-  '__pycache__'
+  '__pycache__',
+  '.omc',
+  '.remember',
+  '.ssh',
+  '.aws'
 ]);
+
+// Secrets must not be served even when the user asks for hidden files.
+const SECRET_SEGMENT_RE = /^\.env(\..*)?$|^\.npmrc$|\.(pem|key)$/i;
+
+function isExcludedName(name: string): boolean {
+  return EXCLUDED.has(name) || SECRET_SEGMENT_RE.test(name);
+}
+// Regex search runs on the main thread, so bound the work a single query can do.
+const MAX_REGEX_LINE_LENGTH = 2000;
+const MAX_REGEX_SEARCH_MS = 2000;
 
 const TEXT_EXT_RE =
   /\.(md|markdown|mdx|txt|json|jsonc|js|mjs|cjs|ts|tsx|jsx|css|scss|less|html|htm|xml|svg|yaml|yml|toml|ini|env|sh|bash|zsh|ps1|py|rb|go|rs|java|c|cpp|h|hpp|cs|php|sql|graphql|gql|csv|tsv|vue|svelte|astro|gitignore|gitattributes)$/i;
@@ -243,7 +257,7 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
 
   function hasExcludedSegment(relPosix: string): boolean {
     if (!relPosix || relPosix === '.') return false;
-    return relPosix.split('/').some((seg) => EXCLUDED.has(seg));
+    return relPosix.split('/').some(isExcludedName);
   }
 
   function isHiddenRel(relPosix: string): boolean {
@@ -278,6 +292,10 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
     try {
       const realProbe = fs.realpathSync(probe);
       if (realProbe !== realRoot && !realProbe.startsWith(realRoot + path.sep)) {
+        return null;
+      }
+      // A symlink must not let a request reach a secret under a harmless-looking name.
+      if (hasExcludedSegment(toPosix(path.relative(realRoot, realProbe)))) {
         return null;
       }
     } catch {
@@ -318,7 +336,7 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
         return;
       }
       for (const entry of entries) {
-        if (EXCLUDED.has(entry.name)) continue;
+        if (isExcludedName(entry.name)) continue;
         const full = path.join(dirFull, entry.name);
         const rel = relBase === '.' ? entry.name : `${relBase}/${entry.name}`;
         let st: fs.Stats;
@@ -654,8 +672,9 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
         watcherActive = false;
       });
       watcherActive = true;
-    } catch {
+    } catch (err) {
       watcherActive = false;
+      console.warn('Workspace Brain: file watcher failed, index will go stale:', err);
     }
 
     const gitDir = path.join(ROOT, '.git');
@@ -746,7 +765,7 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
       }
       const out = entries
         .filter((e) => {
-          if (EXCLUDED.has(e.name)) return false;
+          if (isExcludedName(e.name)) return false;
           if (!showHidden && e.name.startsWith('.')) return false;
           return true;
         })
@@ -869,6 +888,9 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
       const ext = path.extname(safe.full).toLowerCase();
       res.set('Content-Type', MIME[ext] || 'application/octet-stream');
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      // Repo HTML/SVG must not run scripts on the app's origin, where /api/* is reachable.
+      res.set('Content-Security-Policy', 'sandbox');
+      res.set('X-Content-Type-Options', 'nosniff');
       fs.createReadStream(safe.full).pipe(res);
     });
   });
@@ -974,8 +996,10 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
       })
       .sort((a, b) => a.path.localeCompare(b.path));
 
+    const searchDeadline = Date.now() + MAX_REGEX_SEARCH_MS;
     for (const item of candidates) {
       if (results.length >= MAX_FILES) break;
+      if (useRegex && Date.now() > searchDeadline) break;
       const full = path.join(ROOT, item.path);
       let content: string;
       try {
@@ -996,19 +1020,20 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
 
       for (let i = 0; i < lines.length; i++) {
         const lineText = lines[i];
+        if (useRegex && lineText.length > MAX_REGEX_LINE_LENGTH) continue;
         let matched = false;
         let col = 1;
         if (useRegex && matcher) {
           matcher.lastIndex = 0;
-          const m = matcher.exec(lineText);
-          if (m) {
-            matched = true;
-            col = m.index + 1;
-            totalMatches++;
-            while (matcher.exec(lineText) !== null) {
-              totalMatches++;
-              if (matcher.lastIndex === m.index) break;
+          let m: RegExpExecArray | null;
+          while ((m = matcher.exec(lineText)) !== null) {
+            if (!matched) {
+              matched = true;
+              col = m.index + 1;
             }
+            totalMatches++;
+            // An empty match does not advance lastIndex; without this the loop never ends.
+            if (m[0] === '') matcher.lastIndex++;
           }
         } else {
           const hay = caseSensitive ? lineText : lineText.toLowerCase();
@@ -1510,7 +1535,6 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
     res.set('Cache-Control', 'no-cache');
     res.json({
       ok: true,
-      root: ROOT,
       rootName: path.basename(ROOT),
       uptimeMs: Date.now() - startedAt,
       watcherActive,
@@ -1532,7 +1556,7 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
   const server = http.createServer(app);
   const ready = new Promise<Server>((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, () => resolve(server));
+    server.listen(port, '127.0.0.1', () => resolve(server));
   });
 
   function close(): Promise<void> {
