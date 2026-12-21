@@ -346,3 +346,48 @@ test('secrets and unsafe regex: dotenv/agent-state blocked, raw is sandboxed, lo
     fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 60 });
   }
 });
+
+test('security hardening: symlink secrets, case variants, nested secrets, ReDoS line cap, docs nosniff', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-hardening-'));
+  fs.writeFileSync(path.join(tmpDir, '.env'), 'TOKEN=abc\n');
+  fs.writeFileSync(path.join(tmpDir, '.ENV'), 'TOKEN=abc\n');
+  fs.writeFileSync(path.join(tmpDir, '.Env'), 'TOKEN=abc\n');
+  fs.writeFileSync(path.join(tmpDir, '.npmrc'), '//registry\n');
+  fs.mkdirSync(path.join(tmpDir, 'subdir'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, 'subdir', '.env'), 'nested\n');
+  fs.mkdirSync(path.join(tmpDir, 'deep', 'nested'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, 'deep', 'nested', '.npmrc'), 'nested\n');
+  fs.writeFileSync(path.join(tmpDir, 'safe.txt'), 'hello\n');
+  fs.symlinkSync('.env', path.join(tmpDir, 'leak-link'));
+  fs.writeFileSync(path.join(tmpDir, 'redos.txt'), 'a'.repeat(600) + '!\n');
+
+  const app = await startTestServer(tmpDir);
+  try {
+    // Symlink to a secret must be refused even via /api/docs (resolveSafe realpath check).
+    const docLink = await fetch(`${app.baseUrl}/api/docs?path=${encodeURIComponent('leak-link')}`);
+    assert.equal(docLink.status, 403, 'symlink to secret via /api/docs must be refused');
+
+    // Case-variant and nested secrets must be refused on docs/raw/meta.
+    for (const p of ['.ENV', '.Env', '.npmrc', 'subdir/.env', 'deep/nested/.npmrc']) {
+      for (const endpoint of ['docs', 'raw', 'meta']) {
+        const res = await fetch(`${app.baseUrl}/api/${endpoint}?path=${encodeURIComponent(p)}`);
+        assert.equal(res.status, 403, `${endpoint} must refuse ${p}`);
+      }
+    }
+
+    // A normal file served by /api/docs must carry X-Content-Type-Options: nosniff.
+    const docSafe = await fetch(`${app.baseUrl}/api/docs?path=safe.txt`);
+    assert.equal(docSafe.status, 200);
+    assert.equal(docSafe.headers.get('x-content-type-options'), 'nosniff');
+
+    // A regex search over a file with a >500-char line must complete quickly
+    // (long lines are skipped instead of catastrophically backtracked).
+    const started = Date.now();
+    const search = await fetch(`${app.baseUrl}/api/search?q=${encodeURIComponent('(a+)+$')}&regex=1`);
+    assert.equal(search.status, 200);
+    assert.ok(Date.now() - started < 3000, 'regex search must skip lines over 500 chars');
+  } finally {
+    await app.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 60 });
+  }
+});
