@@ -136,7 +136,7 @@ function isExcludedName(name: string): boolean {
   return EXCLUDED.has(name) || SECRET_SEGMENT_RE.test(name);
 }
 // Regex search runs on the main thread, so bound the work a single query can do.
-const MAX_REGEX_LINE_LENGTH = 2000;
+const MAX_REGEX_LINE_LENGTH = 500;
 const MAX_REGEX_SEARCH_MS = 2000;
 
 const TEXT_EXT_RE =
@@ -858,6 +858,7 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
           return;
         }
         res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.set('X-Content-Type-Options', 'nosniff');
         res.type('text/plain; charset=utf-8');
         res.send(data);
       });
@@ -1019,6 +1020,7 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
       let totalMatches = 0;
 
       for (let i = 0; i < lines.length; i++) {
+        if (useRegex && Date.now() > searchDeadline) break;
         const lineText = lines[i];
         if (useRegex && lineText.length > MAX_REGEX_LINE_LENGTH) continue;
         let matched = false;
