@@ -391,3 +391,52 @@ test('security hardening: symlink secrets, case variants, nested secrets, ReDoS 
     fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 60 });
   }
 });
+
+test('REV-P0-04: webpages sandbox CSP, index CSP, CDN SRI integrity, and markdown sanitization', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-xss-'));
+  fs.mkdirSync(path.join(tmpDir, 'webpages'), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, 'webpages', 'demo.html'), '<h1>demo</h1>\n');
+  const app = await startTestServer(tmpDir);
+  try {
+    // 1. /webpages/*.html must run sandboxed in an opaque origin (no allow-same-origin).
+    const wpRes = await fetch(`${app.baseUrl}/webpages/demo.html`);
+    assert.equal(wpRes.status, 200);
+    const wpCsp = wpRes.headers.get('content-security-policy') || '';
+    assert.match(wpCsp, /\bsandbox\b/, '/webpages must send CSP sandbox');
+    assert.doesNotMatch(wpCsp, /allow-same-origin/, '/webpages CSP must not grant allow-same-origin');
+    assert.equal(wpRes.headers.get('x-content-type-options'), 'nosniff');
+
+    // 2. App index.html must send a CSP blocking inline scripts and object embeds.
+    const indexRes = await fetch(`${app.baseUrl}/`);
+    assert.equal(indexRes.status, 200);
+    const appCsp = indexRes.headers.get('content-security-policy') || '';
+    assert.match(appCsp, /script-src\s+'self'/, 'index.html must restrict script-src');
+    assert.doesNotMatch(appCsp, /script-src[^;]*'unsafe-inline'/, 'script-src must disallow unsafe-inline');
+    assert.match(appCsp, /object-src\s+'none'/, 'index.html must set object-src none');
+    assert.equal(indexRes.headers.get('x-content-type-options'), 'nosniff');
+
+    // 3. Every CDN <script> and stylesheet <link> in public/index.html must pin SRI + crossorigin.
+    const indexHtml = await indexRes.text();
+    const cdnTags = [...indexHtml.matchAll(/<(script|link)\b[^>]*?(?:cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)[^>]*>/gi)]
+      .map((m) => m[0])
+      .filter((tag) => !/\brel="preconnect"/i.test(tag));
+    assert.equal(cdnTags.length, 4, 'expected 3 CDN scripts and 1 hljs stylesheet');
+    for (const tag of cdnTags) {
+      assert.match(tag, /\bintegrity="sha384-[A-Za-z0-9+/=]+"/, `missing SHA-384 integrity on: ${tag}`);
+      assert.match(tag, /\bcrossorigin="anonymous"/, `missing crossorigin="anonymous" on: ${tag}`);
+    }
+
+    // 4. app.ts and built public/app.js must sanitize markdown HTML via DOMParser instead of raw innerHTML.
+    const appTs = fs.readFileSync(path.resolve(__dirname, '..', 'src', 'frontend', 'app.ts'), 'utf8');
+    const appJs = fs.readFileSync(path.resolve(__dirname, '..', 'public', 'app.js'), 'utf8');
+    assert.doesNotMatch(appTs, /wrap\.innerHTML\s*=\s*html\b/, 'raw marked HTML must not be assigned to wrap.innerHTML');
+    assert.match(appTs, /DOMParser/, 'markdown sanitizer must parse via inert DOMParser');
+    assert.match(appTs, /securityLevel:\s*'strict'/, 'mermaid must explicitly enforce strict securityLevel');
+    assert.match(appTs, /hljsLink\.integrity\s*=/, 'theme switcher must update hljsTheme SRI integrity');
+    assert.match(appJs, /DOMParser/, 'built public/app.js must include DOMParser sanitizer');
+    assert.match(appJs, /securityLevel:"strict"/, 'built public/app.js must include mermaid strict securityLevel');
+  } finally {
+    await app.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 60 });
+  }
+});

@@ -226,6 +226,20 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
   const app = express();
   app.disable('x-powered-by');
 
+  const appIndexPath = path.join(PUBLIC_DIR, 'index.html');
+  const appCsp = [
+    "default-src 'self'",
+    "script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: https: http:",
+    "connect-src 'self'",
+    "frame-src 'self' about: blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'"
+  ].join('; ');
+
   app.use(
     express.static(PUBLIC_DIR, {
       maxAge: '1h',
@@ -233,12 +247,17 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
       setHeaders: (res, filePath) => {
         if (filePath.endsWith('.html')) {
           res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+          res.set('X-Content-Type-Options', 'nosniff');
+        }
+        // Only apply strict script CSP to app shell; public/static/index.html uses inline scripts.
+        if (path.resolve(filePath) === appIndexPath) {
+          res.set('Content-Security-Policy', appCsp);
         }
       }
     })
   );
 
-  // Serve the self-contained visualization pages under /webpages/
+  // Serve the self-contained visualization pages under /webpages/ in an opaque sandboxed origin.
   const webpagesDir = path.join(ROOT, 'webpages');
   if (fs.existsSync(webpagesDir)) {
     app.use(
@@ -249,6 +268,8 @@ export function createWorkspaceServer(options: ServerOptions = {}): WorkspaceSer
         setHeaders: (res, filePath) => {
           if (filePath.endsWith('.html')) {
             res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+            res.set('Content-Security-Policy', 'sandbox allow-scripts allow-downloads allow-popups');
+            res.set('X-Content-Type-Options', 'nosniff');
           }
         }
       })
