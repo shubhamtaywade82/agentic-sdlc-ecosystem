@@ -49,6 +49,21 @@ Key principle: **deterministic tools produce facts, skills encode judgment, the 
 - Replaced the duplicated `agentic-rails-pack` copy under `developer-integrations/` with the canonical `agent-skills/` location; updated top-level `README.md` and `AGENTS.md`.
 - Verified the agentic SDLC ecosystem's layered architecture (kit → rfe → skills → MCPs → quality tools → CI/release).
 
+
+### 2.4 agentic-sdlc-kit (workflow and evidence gates)
+
+- **Bootstrap setup and ecosystem wiring:** added `kit bootstrap`, `kit config`, `kit mod-profile`, `kit status`, `kit security`, and `kit host-capabilities`; mod-profile data moved out of scanned pack directories.
+- **Context discovery:** combined host-supplied memory port resolution with graceful fallback; repository identity and revision evidence now flow through contracts.
+- **Universal work orchestration:** merged upstream `main` work packages (capability selection, component tasks/outcomes, recovery, cross-repo plans) and kept host-capability registration.
+- **Conflict resolution and verification:** resolved merge conflicts, restored missing `RevisionEvidence` / `RepositoryIdentity` schemas, fixed docs command counts, and kept build, typecheck, lint, tests, and tooling green.
+- **Status:** PR #541 open on `feat/bootstrap-setup-and-ecosystem-wiring`, merged with latest `main`.
+
+### 2.5 engineering-workflows, npm-release-kit, supercode-workflows
+
+- Added Universal Engineering Orchestration integration pointers.
+- Configured local agent-skills metadata.
+- CI/release workflow hardening continues on `main`.
+
 ## 3. Key outcomes
 
 - **Deterministic context:** rfe provides structured, revision-scoped, evidence-backed Rails context (graphs, impact, callers, tests, source) with confidence labels and provenance.
