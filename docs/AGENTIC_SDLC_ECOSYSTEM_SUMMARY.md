@@ -1,6 +1,24 @@
 # Agentic SDLC Ecosystem — Summary and Work Completed
 
+Documentation hub: [ECOSYSTEM.md](ECOSYSTEM.md)
+
 This document summarizes the agentic SDLC ecosystem and the implementation work completed across the workspace repositories. It is a high-level reference; repository-specific contracts and canonical runbooks live in each repository's own `AGENTS.md` / `CLAUDE.md` / `.ai-kit/`.
+
+## Repository inventory
+
+## Repositories
+
+| Repository | Role |
+| --- | --- |
+| `agentic-sdlc-kit` | Control plane: contracts, core workflow engine, CLI (`kit`), host adapters, conformance runners, plugins |
+| `agentic-mods` | Claude Code plugin marketplace: safety policies, vendored plugins, hooks |
+| `agent-memory-kit` | Durable shared memory behind the `MemoryPort` boundary (SQLite + FTS5, hybrid retrieval, MCP server) |
+| `agentic-rails-pack` | Rails technology pack: 107 skills, 454 patterns, 642 eval cases, 127 system tests |
+| `operator-persona-skills` | Portable advisory personas consumed by the kit |
+| `agentic-runtime` | Execution runtime (Nexum): missions, workers, worktrees, checkpoints, recovery |
+| `agentic-query` | Read-only architecture / repo intelligence |
+| `agentic-chat` | Chat interface |
+| `agentic-sdlc-ecosystem` | Universal engineering orchestration docs, Workspace Brain, skill pilot |
 
 ## 1. Ecosystem components
 
